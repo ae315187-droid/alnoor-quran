@@ -1,12 +1,868 @@
-export const metadata = {
-  title: "مدرسة النور لتحفيظ القرآن الكريم بالجارحي",
-  description: "منصة الحفظ والمراجعة والتسميع والمسابقات",
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+// ============================================================
+// مدرسة النور لتحفيظ القرآن الكريم بالجارحي
+// مدير: صلاحيات كاملة | معلم: مجموعاته بس | طالب: صفحته بس
+// ============================================================
+
+const ADMIN_PASSWORD = "1234"; // غيرها لكلمة سر المدير
+const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const SURAHS = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
+const RECITERS = {
+  "🇪🇬 محمود خليل الحصري": "https://server13.mp3quran.net/husr/",
+  "🇪🇬 محمد صديق المنشاوي": "https://server10.mp3quran.net/minsh/",
+  "🇪🇬 عبد الباسط عبد الصمد (مرتل)": "https://server7.mp3quran.net/basit/",
+  "🇪🇬 عبد الباسط عبد الصمد (مجود)": "https://server13.mp3quran.net/basit_mjwd/",
+  "🇪🇬 مصطفى إسماعيل": "https://server8.mp3quran.net/mustafa/",
+  "🇪🇬 محمود علي البنا": "https://server8.mp3quran.net/banna/",
+  "🇸🇦 عبد الرحمن السديس": "https://server11.mp3quran.net/sds/",
+  "🇸🇦 أحمد بن علي العجمي": "https://server10.mp3quran.net/ajm/",
+  "🇸🇦 ماهر المعيقلي": "https://server12.mp3quran.net/maher/",
+  "🇸🇦 سعد الغامدي": "https://server7.mp3quran.net/s_gmd/",
+  "🇸🇦 ياسر الدوسري": "https://server11.mp3quran.net/yasser/",
+  "🇸🇦 أبو بكر الشاطري": "https://server11.mp3quran.net/shatri/",
+  "🇸🇦 علي الحذيفي": "https://server9.mp3quran.net/hthfi/",
+  "🇸🇦 محمد أيوب": "https://server8.mp3quran.net/ayyub/",
+  "🇸🇦 ناصر القطامي": "https://server6.mp3quran.net/qtm/",
+  "🇸🇦 خالد الجليل": "https://server10.mp3quran.net/jleel/",
+  "🎙️ أحمد النفيس": "https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/",
+  "🎙️ مشاري راشد العفاسي": "https://server8.mp3quran.net/afs/",
+  "🎙️ هاني الرفاعي": "https://server8.mp3quran.net/hani/",
+  "🎙️ إدريس أبكر": "https://server6.mp3quran.net/abkr/",
+};
+const MOTIVATION = [
+  "قال ﷺ: «خيركم من تعلم القرآن وعلمه» رواه البخاري 🏆",
+  "قال ﷺ: «الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران» متفق عليه 🌟",
+  "قال ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعا لأصحابه» رواه مسلم 🤍",
+  "قال ﷺ: «تعاهدوا هذا القرآن، فوالذي نفس محمد بيده لهو أشد تفلتا من الإبل في عقلها» متفق عليه 🌱",
+  "قال ﷺ: «لا حسد إلا في اثنتين: رجل آتاه الله القرآن فهو يقوم به آناء الليل وآناء النهار» متفق عليه ✨",
+  "قال ﷺ: «إن الله يرفع بهذا الكتاب أقواما ويضع به آخرين» رواه مسلم 🎖️",
+  "قال ﷺ: «اقرؤوا الزهراوين: البقرة وسورة آل عمران، فإنهما تأتيان يوم القيامة كأنهما غمامتان تحاجان عن صاحبهما» رواه مسلم 🌿",
+  "قال ﷺ: «من قرأ بالآيتين من آخر سورة البقرة في ليلة كفتاه» متفق عليه 🌙",
+  "قال ﷺ: «من حفظ عشر آيات من أول سورة الكهف عصم من الدجال» رواه مسلم 🛡️",
+  "﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾ [المزمل: 4] 🎙️",
+  "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ [طه: 114] 📚",
+  "﴿إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ﴾ [الإسراء: 9] 🧭",
+  "﴿كِتَابٌ أَنزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِّيَدَّبَّرُوا آيَاتِهِ﴾ [ص: 29] 💡",
+  "﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ﴾ [القمر: 17] 🌸",
+  "﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾ [الرعد: 28] 🤍",
+];
+const ADHKAR = [
+  { text: "سبحان الله", count: 33 },
+  { text: "الحمد لله", count: 33 },
+  { text: "الله أكبر", count: 33 },
+  { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", count: 10 },
+  { text: "أستغفر الله العظيم وأتوب إليه", count: 100 },
+  { text: "اللهم صل وسلم على نبينا محمد", count: 10 },
+];
+const EMPTY_DB = {
+  teachers: [], groups: [], students: [], attendance: [], recitations: [],
+  evaluations: [], homework: [], messages: [], board: [], quiz: [],
+  answers: [], voiceNotes: [], meetLink: "",
 };
 
-export default function RootLayout({ children }) {
+const today = new Date();
+const todayText = `${DAY_NAMES[today.getDay()]} ${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`;
+const quote = MOTIVATION[today.getDate() % MOTIVATION.length];
+
+function whatsappLink(phone, text) {
+  let digits = String(phone || "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = "20" + digits.slice(1);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+function directAudioLink(url) {
+  const match = String(url).match(/\/d\/([\w-]+)/);
+  return match ? `https://drive.google.com/uc?export=download&id=${match[1]}` : url;
+}
+function rankOf(student) {
+  if (student.juz >= 30) return "👑 خاتم القرآن";
+  if (student.juz >= 25) return "💎 حافظ متقن";
+  if (student.juz >= 20) return "🏆 نجم الحلقة";
+  if (student.juz >= 15) return "🎖️ رفيق حفظ";
+  if (student.juz >= 10) return "🌟 طالب متميز";
+  if (student.juz >= 5) return "🌿 طالب مجتهد";
+  if (student.juz >= 1) return "🌸 بطل صاعد";
+  return "🌱 بطل صغير";
+}
+function badgesOf(student, db) {
+  const badges = [];
+  if (student.juz >= 1) badges.push({ icon: "🌱", label: "أول جزء", color: "linear-gradient(135deg,#a5d6a7,#43a047)" });
+  if (student.juz >= 5) badges.push({ icon: "🌿", label: "خمسة أجزاء", color: "linear-gradient(135deg,#66bb6a,#1b5e20)" });
+  if (student.juz >= 10) badges.push({ icon: "⭐", label: "عشرة أجزاء", color: "linear-gradient(135deg,#ffe082,#c8a415)" });
+  if (student.juz >= 15) badges.push({ icon: "🔥", label: "نصف القرآن", color: "linear-gradient(135deg,#ffab91,#e64a19)" });
+  if (student.juz >= 20) badges.push({ icon: "💎", label: "عشرون جزءا", color: "linear-gradient(135deg,#81d4fa,#0277bd)" });
+  if (student.juz >= 25) badges.push({ icon: "🏆", label: "قرب الختمة", color: "linear-gradient(135deg,#ce93d8,#6a1b9a)" });
+  if (student.juz >= 30) badges.push({ icon: "👑", label: "الختمة", color: "linear-gradient(135deg,#ffd54f,#ff8f00)" });
+  const points = db.answers
+    .filter((a) => a.studentId === student.id)
+    .reduce((sum, a) => sum + a.points, 0);
+  if (points >= 50) badges.push({ icon: "🧠", label: "عبقري المسابقات", color: "linear-gradient(135deg,#f48fb1,#ad1457)" });
+  const present = db.attendance.filter(
+    (a) => a.studentId === student.id && a.status === "حاضر"
+  ).length;
+  if (present >= 10) badges.push({ icon: "📅", label: "ملتزم بالحضور", color: "linear-gradient(135deg,#80cbc4,#00695c)" });
+  return badges;
+}
+
+const C = {
+  green: "#1b5e20", greenSoft: "#e8f5e9", gold: "#c8a415",
+  yellowSoft: "#fff8e1", card: "#ffffff", ink: "#263238",
+};
+const S = {
+  page: { direction: "rtl", fontFamily: "system-ui", color: C.ink, minHeight: "100vh", padding: "16px 16px 110px", background: "linear-gradient(180deg,#fff9c4,#fffde7 45%,#e8f5e9)" },
+  hero: { background: `linear-gradient(135deg,${C.green},#2e7d32)`, color: "#fff", padding: 22, borderRadius: 26, textAlign: "center", marginBottom: 14, border: `3px solid ${C.gold}`, boxShadow: "0 8px 22px rgba(27,94,32,.25)" },
+  card: { background: C.card, border: `2px solid ${C.gold}`, borderRadius: 26, padding: 18, marginBottom: 14, boxShadow: "0 6px 18px rgba(27,94,32,.10)" },
+  input: { width: "100%", padding: 12, margin: "6px 0 12px", borderRadius: 14, border: "1px solid #c5d6c5", fontSize: 17, boxSizing: "border-box", background: "#fffef5" },
+  button: { background: "linear-gradient(135deg,#2e7d32,#43a047)", color: "#fff", border: 0, borderRadius: 999, padding: "12px 24px", fontSize: 17, fontWeight: "bold", cursor: "pointer", margin: 4, boxShadow: "0 4px 12px rgba(46,125,50,.35)" },
+  goldButton: { background: "linear-gradient(135deg,#c8a415,#e6c229)", color: "#fff", border: 0, borderRadius: 999, padding: "12px 24px", fontSize: 17, fontWeight: "bold", cursor: "pointer", margin: 4, boxShadow: "0 4px 12px rgba(200,164,21,.4)" },
+  danger: { background: "linear-gradient(135deg,#c62828,#e53935)", color: "#fff", border: 0, borderRadius: 999, padding: "12px 24px", fontSize: 17, fontWeight: "bold", cursor: "pointer", margin: 4, boxShadow: "0 4px 12px rgba(198,40,40,.35)" },
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 12 },
+  tile: { borderRadius: 26, padding: 20, textAlign: "center", fontSize: 18, fontWeight: "bold", cursor: "pointer", border: `2px solid ${C.gold}`, boxShadow: "0 5px 14px rgba(27,94,32,.12)" },
+  bottomNav: { position: "fixed", bottom: 0, right: 0, left: 0, background: C.green, display: "flex", justifyContent: "space-around", padding: "8px 4px", zIndex: 10, boxShadow: "0 -4px 16px rgba(27,94,32,.3)" },
+  navButton: { background: "transparent", color: "#fff", border: 0, fontSize: 15, fontWeight: "bold", cursor: "pointer", padding: "6px 8px", borderRadius: 14 },
+  navActive: { background: C.gold, color: "#fff", border: 0, fontSize: 15, fontWeight: "bold", cursor: "pointer", padding: "6px 8px", borderRadius: 14 },
+  badge: { display: "inline-block", background: C.yellowSoft, border: `2px solid ${C.gold}`, borderRadius: 999, padding: "5px 13px", margin: 3, fontWeight: "bold" },
+};
+const TILE_COLORS = ["#e8f5e9", "#fff8e1", "#e3f2fd", "#fce4ec", "#f3e5f5", "#e0f2f1", "#fff3e0", "#ede7f6"];
+
+function Medal({ badge }) {
   return (
-    <html lang="ar" dir="rtl">
-      <body style={{ margin: 0 }}>{children}</body>
-    </html>
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", margin: 6, width: 76 }}>
+      <span style={{
+        width: 56, height: 56, borderRadius: "50%", background: badge.color,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 27, border: "3px solid #c8a415",
+        boxShadow: "0 5px 14px rgba(0,0,0,.22)",
+      }}>{badge.icon}</span>
+      <span style={{ fontSize: 13, fontWeight: "bold", marginTop: 5, textAlign: "center" }}>
+        {badge.label}
+      </span>
+    </span>
+  );
+}
+
+function VoiceRecorder({ onSave }) {
+  const [recording, setRecording] = useState(false);
+  const [audioUrl, setAudioUrl] = useState("");
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => chunksRef.current.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onload = () => setAudioUrl(reader.result);
+        reader.readAsDataURL(blob);
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      alert("اسمح للمنصة تستخدم الميكروفون عشان تسجل 🎙️");
+    }
+  }
+  function stop() {
+    recorderRef.current?.stop();
+    setRecording(false);
+  }
+  async function shareWhatsApp() {
+    const blob = await (await fetch(audioUrl)).blob();
+    const file = new File([blob], "تسجيل-المعلم.webm", { type: "audio/webm" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "تسجيل المعلم" });
+    } else {
+      alert("المشاركة المباشرة مش متاحة على الجهاز ده، احفظ التسجيل في المنصة والطالب هيسمعه من صفحته");
+    }
+  }
+  return (
+    <div style={{ border: "2px dashed #c8a415", borderRadius: 18, padding: 14, marginTop: 10, textAlign: "center" }}>
+      <p style={{ fontWeight: "bold" }}>🎙️ سجل بصوتك دلوقتي</p>
+      {!recording
+        ? <button style={S.danger} onClick={start}>🔴 ابدأ التسجيل</button>
+        : <button style={S.button} onClick={stop}>⏹️ وقف التسجيل</button>}
+      {audioUrl && (
+        <>
+          <audio controls src={audioUrl} style={{ width: "100%", marginTop: 10 }} />
+          <button style={S.button} onClick={() => onSave(audioUrl)}>✅ حفظ وإرسال للطالب</button>
+          <button style={S.goldButton} onClick={shareWhatsApp}>💬 مشاركة واتساب</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function Home() {
+  const [db, setDb] = useState(EMPTY_DB);
+  const [loaded, setLoaded] = useState(false);
+  const [session, setSession] = useState(null);
+  const [tab, setTab] = useState("home");
+  const [menu, setMenu] = useState("dashboard");
+  const [form, setForm] = useState({});
+  const [message, setMessage] = useState("");
+  const [dhikrCounts, setDhikrCounts] = useState({});
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("alnoor_db");
+      if (saved) setDb({ ...EMPTY_DB, ...JSON.parse(saved) });
+      const savedSession = localStorage.getItem("alnoor_session");
+      if (savedSession) setSession(JSON.parse(savedSession));
+    } catch {}
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (loaded) localStorage.setItem("alnoor_db", JSON.stringify(db));
+  }, [db, loaded]);
+  useEffect(() => {
+    if (loaded) {
+      if (session) localStorage.setItem("alnoor_session", JSON.stringify(session));
+      else localStorage.removeItem("alnoor_session");
+    }
+  }, [session, loaded]);
+
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const nextId = (list) => (list.length ? Math.max(...list.map((x) => x.id)) + 1 : 1);
+  const add = (table, row) =>
+    setDb((d) => ({ ...d, [table]: [...d[table], { id: nextId(d[table]), date: todayText, ...row }] }));
+  const update = (table, id, changes) =>
+    setDb((d) => ({ ...d, [table]: d[table].map((x) => (x.id === id ? { ...x, ...changes } : x)) }));
+  const remove = (table, id) =>
+    setDb((d) => ({ ...d, [table]: d[table].filter((x) => x.id !== id) }));
+
+  const approved = db.students.filter((s) => s.status === "approved");
+  const pending = db.students.filter((s) => s.status === "pending");
+  const groupOf = (id) => db.groups.find((g) => g.id === id);
+  const teacherOf = (id) => db.teachers.find((t) => t.id === id);
+  const studentOf = (id) => db.students.find((s) => s.id === id);
+  const me = session?.type === "student" ? studentOf(session.id) : null;
+  const myTeacher = session?.type === "teacher" ? teacherOf(session.id) : null;
+  const isAdmin = session?.type === "admin";
+  const visibleGroups = isAdmin ? db.groups : db.groups.filter((g) => g.teacherId === session?.id);
+  const visibleStudents = isAdmin
+    ? approved
+    : approved.filter((s) => visibleGroups.some((g) => g.id === s.groupId));
+  const todayGroups = db.groups.filter((g) => g.days.includes(today.getDay()));
+
+  function registerStudent() {
+    if (!form.name || !form.phone || !form.password || form.password.length < 4)
+      return setMessage("اكتب الاسم ورقم التليفون وكلمة سر 4 حروف على الأقل");
+    if (db.students.some((s) => s.phone === form.phone.trim()))
+      return setMessage("رقم التليفون ده مسجل قبل كده");
+    add("students", {
+      name: form.name.trim(), phone: form.phone.trim(), age: Number(form.age || 12),
+      juz: Number(form.juz || 0), password: form.password,
+      groupId: Number(form.groupId || db.groups[0]?.id || 0), status: "pending",
+    });
+    setMessage("وصل طلبك للمشرف ✅ استنى موافقته");
+  }
+
+  function login() {
+    if (form.loginType === "admin") {
+      if (form.loginPassword !== ADMIN_PASSWORD) return setMessage("كلمة سر المدير غلط");
+      setSession({ type: "admin", id: 0 });
+    } else if (form.loginType === "teacher") {
+      const found = db.teachers.find(
+        (t) => t.phone === form.loginPhone && t.password === form.loginPassword
+      );
+      if (!found) return setMessage("رقم التليفون أو كلمة السر غلط");
+      setSession({ type: "teacher", id: found.id });
+    } else {
+      const found = db.students.find(
+        (s) => s.phone === form.loginPhone && s.password === form.loginPassword
+      );
+      if (!found) return setMessage("رقم التليفون أو كلمة السر غلط");
+      if (found.status === "pending") return setMessage("طلبك لسه عند المشرف ⏳");
+      if (found.status === "rejected") return setMessage("المشرف موافقش على الطلب");
+      setSession({ type: "student", id: found.id });
+    }
+    setTab("home");
+    setMenu("dashboard");
+    setMessage("");
+  }
+
+  const input = (key, placeholder, type = "text") => (
+    <input style={S.input} type={type} placeholder={placeholder}
+      value={form[key] || ""} onChange={(e) => set(key, e.target.value)} />
+  );
+  const select = (key, options) => (
+    <select style={S.input} value={form[key] || options[0]}
+      onChange={(e) => set(key, e.target.value)}>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
+  const groupSelect = (key = "groupId", groups = db.groups) => (
+    <select style={S.input} value={form[key] || groups[0]?.id || ""}
+      onChange={(e) => set(key, Number(e.target.value))}>
+      {groups.map((g) => (
+        <option key={g.id} value={g.id}>
+          {g.name} ({g.days.map((d) => DAY_NAMES[d]).join(" و")})
+        </option>
+      ))}
+    </select>
+  );
+  const studentSelect = (key = "targetStudent") => (
+    <select style={S.input} value={form[key] || visibleStudents[0]?.id || ""}
+      onChange={(e) => set(key, Number(e.target.value))}>
+      {visibleStudents.map((s) => (
+        <option key={s.id} value={s.id}>{s.name} ({groupOf(s.groupId)?.name || ""})</option>
+      ))}
+    </select>
+  );
+  const targetId = () => Number(form.targetStudent || visibleStudents[0]?.id || 0);
+
+  if (!loaded) return <main style={S.page}>جاري التحميل... 🌿</main>;
+
+  const header = (
+    <>
+      <style>{`
+        * { -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        button { transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+        button:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08); }
+        button:active { transform: scale(.96); }
+        input, select { transition: border-color .15s ease, box-shadow .15s ease; }
+        input:focus, select:focus { outline: none; border-color: #c8a415 !important; box-shadow: 0 0 0 3px rgba(200,164,21,.25); }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        main > div { animation: fadeUp .35s ease both; }
+      `}</style>
+      <div style={S.hero}>
+        <img src="/logo.jpg" alt="شعار المدرسة" width="110"
+          style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff" }}
+          onError={(e) => { e.currentTarget.style.display = "none"; }} />
+        <h1 style={{ color: "#ffd54f", margin: "8px 0 4px", fontSize: 26 }}>
+          مدرسة النور لتحفيظ القرآن الكريم بالجارحي
+        </h1>
+        <p style={{ margin: 4 }}>خيركم من تعلم القرآن وعلمه 🏆</p>
+        <p style={{ margin: 4 }}>📅 {todayText}</p>
+      </div>
+      <div style={{ ...S.card, textAlign: "center", fontSize: 19, background: C.yellowSoft }}>
+        💡 {quote}
+      </div>
+      <div style={{ ...S.card, textAlign: "center" }}>
+        {DAY_NAMES.map((day, i) => (
+          <span key={day} style={{
+            ...S.badge,
+            background: i === today.getDay() ? C.gold : C.yellowSoft,
+            color: i === today.getDay() ? "#fff" : C.ink,
+          }}>{day}</span>
+        ))}
+        <p style={{ margin: "8px 0 0" }}>
+          {todayGroups.length
+            ? `حلقات النهارده: ${todayGroups.map((g) => g.name).join("، ")} 🌿`
+            : "مفيش حلقات النهارده، راجع وردك في البيت 🌱"}
+        </p>
+      </div>
+      {message && <div style={{ ...S.card, textAlign: "center" }}>{message}</div>}
+    </>
+  );
+
+  const bottomNav = session && (
+    <nav style={S.bottomNav}>
+      {[
+        ["home", "🏠 الرئيسية"], ["messages", "💬 الرسائل"], ["mushaf", "📖 المصحف"],
+        ["adhkar", "🤲 الأذكار"], ["more", "☰ المزيد"],
+      ].map(([key, label]) => (
+        <button key={key} style={tab === key ? S.navActive : S.navButton}
+          onClick={() => setTab(key)}>{label}</button>
+      ))}
+    </nav>
+  );
+
+  const mushafTab = (
+    <div style={S.card}>
+      <h2>📖 المصحف والتلاوات العطرة 🎧</h2>
+      {select("reciter", Object.keys(RECITERS))}
+      {select("listenSurah", SURAHS)}
+      <audio controls style={{ width: "100%" }}
+        src={`${RECITERS[form.reciter || Object.keys(RECITERS)[0]]}${String(SURAHS.indexOf(form.listenSurah || SURAHS[0]) + 1).padStart(3, "0")}.mp3`} />
+      <p>اسمع وردد ورا الشيخ، وبعدين سمع لنفسك 🌟</p>
+    </div>
+  );
+
+  const adhkarTab = (
+    <div style={S.card}>
+      <h2>🤲 الأذكار</h2>
+      {ADHKAR.map((dhikr, i) => {
+        const done = dhikrCounts[i] || 0;
+        return (
+          <div key={i} style={{ borderBottom: "1px solid #eee", padding: "10px 0" }}>
+            <p style={{ fontSize: 19 }}>{dhikr.text}</p>
+            <button style={done >= dhikr.count ? S.goldButton : S.button}
+              onClick={() => setDhikrCounts((c) => ({ ...c, [i]: Math.min(dhikr.count, done + 1) }))}>
+              {done >= dhikr.count ? "تم بحمد الله ✅" : `عد: ${done} / ${dhikr.count}`}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (!session) {
+    return (
+      <main style={S.page}>
+        {header}
+        <div style={S.card}>
+          <h2>🔐 تسجيل الدخول</h2>
+          {select("loginType", ["student", "teacher", "admin"])}
+          <p style={{ margin: 0 }}>
+            {form.loginType === "admin" ? "دخول المدير" : form.loginType === "teacher" ? "دخول المعلم" : "دخول الطالب"}
+          </p>
+          {form.loginType !== "admin" && input("loginPhone", "رقم التليفون", "tel")}
+          {input("loginPassword", "كلمة المرور", "password")}
+          <button style={S.button} onClick={login}>🚀 دخول</button>
+        </div>
+        <div style={S.card}>
+          <h2>➕ تسجيل طالب جديد</h2>
+          {input("name", "اسم الطالب الثلاثي")}
+          {input("phone", "رقم تليفون ولي الأمر (واتساب)", "tel")}
+          {input("age", "عمر الطالب", "number")}
+          {input("juz", "حافظ كام جزء؟", "number")}
+          {db.groups.length > 0 && groupSelect("groupId")}
+          {input("password", "اعمل كلمة مرور", "password")}
+          <button style={S.goldButton} onClick={registerStudent}>إرسال طلب الانضمام 🌿</button>
+        </div>
+      </main>
+    );
+  }
+
+  if (me) {
+    const myGroup = groupOf(me.groupId);
+    const myMessages = db.messages.filter(
+      (m) => m.studentId === me.id || m.groupId === 0 || m.groupId === me.groupId
+    );
+    const lastHomework = db.homework.filter((h) => h.studentId === me.id).at(-1);
+    return (
+      <main style={S.page}>
+        {header}
+        {tab === "home" && (
+          <>
+            <div style={S.card}>
+              <h2>أهلا ببطل القرآن {me.name} 👋🌸</h2>
+              <p>{rankOf(me)} | {myGroup ? `${myGroup.name} (${myGroup.days.map((d) => DAY_NAMES[d]).join(" و")})` : ""}</p>
+              <p style={{ fontWeight: "bold" }}>⭐ تقدم حفظي: {me.juz} / 30 جزء</p>
+              <div style={{ background: C.greenSoft, borderRadius: 999, height: 26, overflow: "hidden", border: `2px solid ${C.gold}` }}>
+                <div style={{ width: `${(me.juz / 30) * 100}%`, height: "100%", background: "linear-gradient(90deg,#2e7d32,#c8a415)" }} />
+              </div>
+              <p>{me.juz >= 30 ? "ختمت القرآن ما شاء الله 👑" : `فاضلك ${30 - me.juz} جزء على الختمة، انت قدها 💪`}</p>
+              <div style={{ textAlign: "center" }}>
+                {badgesOf(me, db).map((b) => <Medal key={b.label} badge={b} />)}
+              </div>
+              {db.meetLink && (
+                <a href={db.meetLink} target="_blank" rel="noreferrer">
+                  <button style={S.button}>🎥 ادخل الحلقة الأونلاين</button>
+                </a>
+              )}
+            </div>
+            <div style={S.card}>
+              <h3>📚 وردي</h3>
+              {lastHomework ? (
+                <><p><b>الحفظ الجديد:</b> {lastHomework.memorization}</p>
+                  <p><b>المراجعة:</b> {lastHomework.review}</p><p>{lastHomework.notes}</p></>
+              ) : <p>كمل من آخر مكان وقفت عنده، 5 آيات بإتقان، وراجع آخر سورة سمعتها 🌱</p>}
+            </div>
+            <div style={S.card}>
+              <h3>🎙️ تسجيلات المعلم ليك</h3>
+              {db.voiceNotes
+                .filter((v) => v.studentId === me.id || v.groupId === 0 || v.groupId === me.groupId)
+                .slice().reverse().map((v) => (
+                  <div key={v.id}>
+                    <p><b>{v.kind}: {v.title}</b> ({v.date})</p>
+                    <audio controls style={{ width: "100%" }} src={directAudioLink(v.link)} />
+                  </div>
+                ))}
+            </div>
+            <div style={S.card}>
+              <h3>🏅 درجاتي</h3>
+              {db.evaluations.filter((e) => e.studentId === me.id).slice().reverse().map((e) => (
+                <p key={e.id}>{e.date} | الحفظ {e.memorization} | المراجعة {e.review} | السلوك {e.behavior} {e.notes}</p>
+              ))}
+            </div>
+            <div style={S.card}>
+              <h3>🧠 المسابقات</h3>
+              {db.quiz
+                .filter((q) => (q.groupId === 0 || q.groupId === me.groupId) &&
+                  !db.answers.some((a) => a.studentId === me.id && a.questionId === q.id))
+                .map((q) => (
+                  <div key={q.id}>
+                    <p><b>{q.question}</b> ({q.points} نقطة)</p>
+                    {[q.option1, q.option2, q.option3].map((option) => (
+                      <button key={option} style={S.button} onClick={() => {
+                        const correct = option === q.answer;
+                        add("answers", { studentId: me.id, questionId: q.id, correct, points: correct ? q.points : 0 });
+                        setMessage(correct ? `إجابة صح ✅ كسبت ${q.points} نقطة` : `مش صح، الإجابة: ${q.answer}`);
+                      }}>{option}</button>
+                    ))}
+                  </div>
+                ))}
+            </div>
+            <div style={S.card}>
+              <h3>🏆 لوحة التكريم</h3>
+              {[...approved].sort((a, b) => b.juz - a.juz).slice(0, 10).map((s, i) => (
+                <p key={s.id}>{["🥇", "🥈", "🥉"][i] || `${i + 1}.`} {s.name}: {s.juz} جزء {rankOf(s)}</p>
+              ))}
+            </div>
+          </>
+        )}
+        {tab === "messages" && (
+          <div style={S.card}>
+            <h2>💬 الرسائل والإشعارات 🔔</h2>
+            {db.board
+              .filter((b) => b.groupId === 0 || b.groupId === me.groupId)
+              .slice().reverse().map((b) => (
+                <div key={b.id}><h4>📌 {b.title}</h4><p>{b.body}</p>
+                  {b.link && <a href={b.link} target="_blank" rel="noreferrer">▶️ افتح الشرح</a>}
+                </div>
+              ))}
+            {myMessages.slice().reverse().map((m) => (
+              <p key={m.id}><b>{m.sender === "student" ? "أنا" : "المعلم"}:</b> {m.body}</p>
+            ))}
+            {input("myMessage", "ابعت رسالة للمعلم")}
+            <button style={S.button} onClick={() => {
+              if (form.myMessage) add("messages", { sender: "student", studentId: me.id, groupId: me.groupId, body: form.myMessage });
+              set("myMessage", "");
+            }}>إرسال</button>
+          </div>
+        )}
+        {tab === "mushaf" && mushafTab}
+        {tab === "adhkar" && adhkarTab}
+        {tab === "more" && (
+          <div style={S.card}>
+            <h2>☰ المزيد</h2>
+            <p>🔔 عندك {myMessages.length} رسالة وإشعار</p>
+            <p>📅 أيام حلقتك: {myGroup ? myGroup.days.map((d) => DAY_NAMES[d]).join(" و") : ""}</p>
+            <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي، خيركم من تعلم القرآن وعلمه</p>
+            <h3>📜 أحاديث وآيات عن فضل القرآن</h3>
+            {MOTIVATION.map((text) => <p key={text}>{text}</p>)}
+            <button style={S.danger} onClick={() => setSession(null)}>تسجيل الخروج</button>
+          </div>
+        )}
+        {bottomNav}
+      </main>
+    );
+  }
+
+  const menuTiles = [
+    ["dashboard", "📊 لوحة المتابعة"], ["session", "🎙️ شاشة الحلقة"],
+    ["requests", `🔔 طلبات الانضمام ${pending.length ? `(${pending.length})` : ""}`],
+    ["homework", "📚 الواجب"], ["voice", "🎙️ تسجيلات صوتية"],
+    ["quiz", "🧠 المسابقات"], ["board", "📌 السبورة"],
+    ["messages", "💬 الرسائل"],
+    ...(isAdmin ? [["manage", "🛠️ المعلمين والمجموعات"], ["students", "👨‍🎓 إدارة الطلاب"], ["meet", "🎥 الحلقة الأونلاين"]] : []),
+  ];
+  const sessionGroupId = Number(form.sessionGroup || visibleGroups[0]?.id || 0);
+  const sessionStudents = visibleStudents.filter((s) => s.groupId === sessionGroupId);
+
+  return (
+    <main style={S.page}>
+      {header}
+      {tab === "home" && (
+        <>
+          <div style={S.card}>
+            <h2>{isAdmin ? "👑 لوحة المدير" : `👨‍🏫 أهلا أستاذ ${myTeacher?.name || ""}`}</h2>
+            <p>{isAdmin ? "صلاحيات كاملة على المنصة كلها" : `مجموعاتك: ${visibleGroups.map((g) => g.name).join("، ") || "لسه المشرف مضبطهاش"}`}</p>
+            <div style={S.grid}>
+              {menuTiles.map(([key, label], i) => (
+                <div key={key} style={{ ...S.tile, background: TILE_COLORS[i % TILE_COLORS.length] }}
+                  onClick={() => setMenu(key)}>{label}</div>
+              ))}
+            </div>
+          </div>
+
+          {menu === "dashboard" && (
+            <div style={S.card}><h3>📊 لوحة المتابعة</h3>
+              <div style={S.grid}>
+                {[
+                  ["👨‍🎓 الطلاب", visibleStudents.length, "#e8f5e9"],
+                  ["🌿 المجموعات", visibleGroups.length, "#fff8e1"],
+                  ["🔔 طلبات مستنية", pending.length, "#fce4ec"],
+                  ["🎙️ تسميعات", db.recitations.length, "#e3f2fd"],
+                  ["✅ حضور النهارده", db.attendance.filter((a) => a.date === todayText && a.status === "حاضر").length, "#e0f2f1"],
+                  ["🏆 أعلى حفظ", `${Math.max(0, ...visibleStudents.map((s) => s.juz))} جزء`, "#f3e5f5"],
+                ].map(([label, value, color]) => (
+                  <div key={label} style={{ ...S.tile, background: color }}>
+                    <div style={{ fontSize: 28 }}>{value}</div>{label}
+                  </div>
+                ))}
+              </div>
+              {visibleGroups.map((g) => (
+                <p key={g.id}><b>🌿 {g.name}</b> ({g.days.map((d) => DAY_NAMES[d]).join(" و")})
+                  {isAdmin && teacherOf(g.teacherId) ? ` | المعلم: ${teacherOf(g.teacherId).name}` : ""}
+                  {` | ${approved.filter((s) => s.groupId === g.id).length} طالب`}</p>
+              ))}
+              {[...visibleStudents].sort((a, b) => b.juz - a.juz).map((s) => (
+                <div key={s.id} style={{ borderBottom: "1px solid #eee", padding: "8px 0" }}>
+                  <b>{s.name}</b> | {groupOf(s.groupId)?.name} | {s.juz} جزء | {rankOf(s)}
+                  <div style={{ background: C.greenSoft, borderRadius: 999, height: 14, overflow: "hidden", marginTop: 6 }}>
+                    <div style={{ width: `${(s.juz / 30) * 100}%`, height: "100%", background: "linear-gradient(90deg,#2e7d32,#c8a415)" }} />
+                  </div>
+                  <div>{badgesOf(s, db).map((b) => <Medal key={b.label} badge={b} />)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {menu === "session" && (
+            <div style={S.card}><h3>🎙️ شاشة الحلقة: {todayText}</h3>
+              {groupSelect("sessionGroup", visibleGroups)}
+              {sessionStudents.map((s) => (
+                <div key={s.id} style={{ border: `2px solid ${C.gold}`, borderRadius: 18, padding: 14, marginBottom: 12, background: "#fffef5" }}>
+                  <p style={{ fontSize: 19, margin: "4px 0" }}><b>{s.name}</b> {rankOf(s)} | {s.juz} جزء</p>
+                  {["حاضر", "غائب", "معتذر"].map((status) => (
+                    <button key={status}
+                      style={status === "حاضر" ? S.button : status === "غائب" ? S.danger : S.goldButton}
+                      onClick={() => { add("attendance", { studentId: s.id, groupId: sessionGroupId, status }); setMessage(`${s.name}: ${status}`); }}>
+                      {status}</button>
+                  ))}
+                  <select style={S.input} value={form[`surah_${s.id}`] || SURAHS[0]}
+                    onChange={(e) => set(`surah_${s.id}`, e.target.value)}>
+                    {SURAHS.map((surah) => <option key={surah} value={surah}>{surah}</option>)}
+                  </select>
+                  <select style={S.input} value={form[`grade_${s.id}`] || "ممتاز"}
+                    onChange={(e) => set(`grade_${s.id}`, e.target.value)}>
+                    {["يحتاج إعادة", "جيد", "جيد جدا", "ممتاز"].map((g) => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                  <input style={S.input} placeholder="درجة الحفظ من 100" type="number"
+                    value={form[`mem_${s.id}`] || ""} onChange={(e) => set(`mem_${s.id}`, e.target.value)} />
+                  <input style={S.input} placeholder="درجة المراجعة من 100" type="number"
+                    value={form[`rev_${s.id}`] || ""} onChange={(e) => set(`rev_${s.id}`, e.target.value)} />
+                  <input style={S.input} placeholder="ملاحظة على الطالب"
+                    value={form[`note_${s.id}`] || ""} onChange={(e) => set(`note_${s.id}`, e.target.value)} />
+                  <button style={S.button} onClick={() => {
+                    add("recitations", { studentId: s.id, groupId: sessionGroupId, surah: form[`surah_${s.id}`] || SURAHS[0], grade: form[`grade_${s.id}`] || "ممتاز", notes: form[`note_${s.id}`] || "" });
+                    add("evaluations", { studentId: s.id, memorization: Number(form[`mem_${s.id}`] || 0), review: Number(form[`rev_${s.id}`] || 0), behavior: 100, notes: form[`note_${s.id}`] || "" });
+                    setMessage(`اتسجل تسميع ${s.name} ✅`);
+                  }}>حفظ التسميع والدرجات</button>
+                  <a href={whatsappLink(s.phone, `السلام عليكم، بخصوص الطالب ${s.name} في مدرسة النور لتحفيظ القرآن الكريم: `)}
+                    target="_blank" rel="noreferrer">
+                    <button style={S.goldButton}>💬 واتساب ولي الأمر</button>
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {menu === "requests" && (
+            <div style={S.card}><h3>🔔 طلبات الانضمام</h3>
+              {pending.map((s) => (
+                <div key={s.id} style={{ borderBottom: "1px solid #eee", padding: 10 }}>
+                  <p>{s.name} | {s.phone} | {s.age} سنة | حافظ {s.juz} جزء</p>
+                  {groupSelect(`reqGroup_${s.id}`)}
+                  <button style={S.button} onClick={() =>
+                    update("students", s.id, { status: "approved", groupId: Number(form[`reqGroup_${s.id}`] || s.groupId) })
+                  }>✅ قبول وربطه بالمجموعة</button>
+                  <button style={S.danger} onClick={() => update("students", s.id, { status: "rejected" })}>❌ رفض</button>
+                </div>
+              ))}
+              {!pending.length && <p>مفيش طلبات مستنية 🌿</p>}
+            </div>
+          )}
+
+          {menu === "homework" && (
+            <div style={S.card}><h3>📚 واجب حفظ ومراجعة</h3>
+              {studentSelect()}
+              {input("hwMemorization", "الحفظ الجديد")}
+              {input("hwReview", "المراجعة")}
+              {input("hwNotes", "ملاحظة")}
+              <button style={S.button} onClick={() =>
+                add("homework", { studentId: targetId(), memorization: form.hwMemorization || "", review: form.hwReview || "", notes: form.hwNotes || "" })
+              }>تنزيل الواجب</button>
+            </div>
+          )}
+
+          {menu === "voice" && (
+            <div style={S.card}><h3>🎙️ تسجيلات صوتية للطلاب</h3>
+              {input("voiceTitle", "عنوان التسجيل")}
+              {select("voiceKind", ["📖 قراءة الجديد", "✏️ تصحيح أخطاء", "🔁 مراجعة", "🌿 موعظة قصيرة"])}
+              {select("voiceTarget", ["الكل", ...visibleGroups.map((g) => g.name), ...visibleStudents.map((s) => s.name)])}
+              <VoiceRecorder onSave={(dataUrl) => {
+                const target = form.voiceTarget || "الكل";
+                const student = visibleStudents.find((s) => s.name === target);
+                const group = visibleGroups.find((g) => g.name === target);
+                add("voiceNotes", {
+                  title: form.voiceTitle || "تسجيل المعلم",
+                  kind: form.voiceKind || "📖 قراءة الجديد",
+                  link: dataUrl,
+                  studentId: student ? student.id : 0,
+                  groupId: group ? group.id : 0,
+                });
+                setMessage("اتبعت تسجيلك الصوتي ✅🎙️");
+              }} />
+              <hr />
+              <p>أو ابعت لينك تسجيل جاهز من Google Drive:</p>
+              {input("voiceLink", "لينك التسجيل")}
+              <button style={S.button} onClick={() => {
+                const target = form.voiceTarget || "الكل";
+                const student = visibleStudents.find((s) => s.name === target);
+                const group = visibleGroups.find((g) => g.name === target);
+                add("voiceNotes", { title: form.voiceTitle || "", kind: form.voiceKind || "📖 قراءة الجديد", link: form.voiceLink || "", studentId: student ? student.id : 0, groupId: group ? group.id : 0 });
+                setMessage("اتبعت التسجيل ✅");
+              }}>إرسال اللينك</button>
+            </div>
+          )}
+
+          {menu === "quiz" && (
+            <div style={S.card}><h3>🧠 تنزيل سؤال مسابقة</h3>
+              {input("question", "السؤال")}{input("option1", "الاختيار الأول")}
+              {input("option2", "الاختيار التاني")}{input("option3", "الاختيار التالت")}
+              {input("answer", "الإجابة الصح زي الاختيار بالظبط")}
+              {input("points", "النقط", "number")}
+              {select("quizTarget", ["الكل", ...visibleGroups.map((g) => g.name)])}
+              <button style={S.button} onClick={() => {
+                const group = visibleGroups.find((g) => g.name === form.quizTarget);
+                add("quiz", { question: form.question || "", option1: form.option1 || "", option2: form.option2 || "", option3: form.option3 || "", answer: form.answer || "", points: Number(form.points || 10), groupId: group ? group.id : 0 });
+              }}>نشر السؤال</button>
+            </div>
+          )}
+
+          {menu === "board" && (
+            <div style={S.card}><h3>📌 سبورة المعلم</h3>
+              {input("boardTitle", "عنوان الدرس")}{input("boardBody", "الشرح")}
+              {input("boardLink", "لينك شرح أو تسجيل")}
+              {select("boardTarget", ["الكل", ...visibleGroups.map((g) => g.name)])}
+              <button style={S.button} onClick={() => {
+                const group = visibleGroups.find((g) => g.name === form.boardTarget);
+                add("board", { title: form.boardTitle || "", body: form.boardBody || "", link: form.boardLink || "", groupId: group ? group.id : 0 });
+              }}>نشر على السبورة</button>
+            </div>
+          )}
+
+          {menu === "messages" && (
+            <div style={S.card}><h3>💬 الرسائل</h3>
+              {db.messages.slice().reverse().map((m) => (
+                <p key={m.id}>{m.date} | {m.sender === "student" ? studentOf(m.studentId)?.name : "المعلم"}: {m.body}</p>
+              ))}
+              {select("msgTarget", ["الكل", ...visibleGroups.map((g) => g.name), ...visibleStudents.map((s) => s.name)])}
+              {input("teacherMessage", "رسالتك")}
+              <button style={S.button} onClick={() => {
+                const target = form.msgTarget || "الكل";
+                const student = visibleStudents.find((s) => s.name === target);
+                const group = visibleGroups.find((g) => g.name === target);
+                add("messages", { sender: "teacher", studentId: student ? student.id : 0, groupId: group ? group.id : 0, body: form.teacherMessage || "" });
+              }}>إرسال</button>
+            </div>
+          )}
+
+          {isAdmin && menu === "manage" && (
+            <div style={S.card}><h3>🛠️ المعلمين والمجموعات</h3>
+              <h4>➕ إضافة معلم</h4>
+              {input("teacherName", "اسم المعلم")}
+              {input("teacherPhone", "رقم تليفون المعلم", "tel")}
+              {input("teacherPassword", "كلمة مرور المعلم")}
+              <button style={S.button} onClick={() => {
+                if (form.teacherName && form.teacherPhone && form.teacherPassword)
+                  add("teachers", { name: form.teacherName, phone: form.teacherPhone.trim(), password: form.teacherPassword });
+              }}>إضافة المعلم</button>
+              {db.teachers.map((t) => (
+                <p key={t.id}>👨‍🏫 {t.name} | {t.phone} | مجموعاته: {db.groups.filter((g) => g.teacherId === t.id).map((g) => g.name).join("، ") || "لسه"}
+                  <button style={S.danger} onClick={() => { if (confirm(`حذف المعلم ${t.name}؟`)) remove("teachers", t.id); }}>حذف</button>
+                </p>
+              ))}
+              <hr />
+              <h4>➕ إضافة مجموعة وربطها بمعلم وأيام</h4>
+              {input("groupName", "اسم المجموعة، مثلا: مجموعة النور أ")}
+              <select style={S.input} value={form.groupTeacher || db.teachers[0]?.id || ""}
+                onChange={(e) => set("groupTeacher", Number(e.target.value))}>
+                {db.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              <div>
+                {DAY_NAMES.map((day, i) => (
+                  <label key={day} style={{ margin: 6, display: "inline-block" }}>
+                    <input type="checkbox" checked={(form.groupDays || []).includes(i)}
+                      onChange={(e) => {
+                        const days = form.groupDays || [];
+                        set("groupDays", e.target.checked ? [...days, i] : days.filter((d) => d !== i));
+                      }} /> {day}
+                  </label>
+                ))}
+              </div>
+              <button style={S.goldButton} onClick={() => {
+                if (form.groupName)
+                  add("groups", { name: form.groupName, teacherId: Number(form.groupTeacher || db.teachers[0]?.id || 0), days: form.groupDays || [] });
+              }}>إضافة المجموعة وربطها</button>
+              {db.groups.map((g) => (
+                <p key={g.id}>🌿 {g.name} | {g.days.map((d) => DAY_NAMES[d]).join(" و")} | المعلم: {teacherOf(g.teacherId)?.name || "لسه"}
+                  <button style={S.danger} onClick={() => { if (confirm(`حذف مجموعة ${g.name}؟`)) remove("groups", g.id); }}>حذف</button>
+                </p>
+              ))}
+            </div>
+          )}
+
+          {isAdmin && menu === "students" && (
+            <div style={S.card}><h3>👨‍🎓 إدارة الطلاب</h3>
+              {input("newName", "اسم طالب جديد")}
+              {input("newPhone", "رقم تليفون ولي الأمر", "tel")}
+              {input("newAge", "العمر", "number")}
+              {input("newJuz", "الأجزاء", "number")}
+              {groupSelect("newGroupId")}
+              {input("newPassword", "كلمة مرور الطالب")}
+              <button style={S.button} onClick={() =>
+                add("students", { name: form.newName || "", phone: (form.newPhone || "").trim(), age: Number(form.newAge || 12), juz: Number(form.newJuz || 0), groupId: Number(form.newGroupId || db.groups[0]?.id || 0), password: form.newPassword || "", status: "approved" })
+              }>➕ إضافة طالب</button>
+              <hr />
+              {input("searchStudent", "🔍 ابحث باسم الطالب أو رقم التليفون")}
+              {db.students
+                .filter((s) => !form.searchStudent || s.name.includes(form.searchStudent) || s.phone.includes(form.searchStudent))
+                .map((s) => (
+                <div key={s.id} style={{ borderBottom: "1px solid #eee", padding: 10 }}>
+                  <p><b>{s.name}</b> | {s.phone} | {groupOf(s.groupId)?.name || "بدون مجموعة"} | {s.juz} جزء | {s.status}</p>
+                  {groupSelect(`move_${s.id}`)}
+                  <button style={S.button} onClick={() =>
+                    update("students", s.id, { groupId: Number(form[`move_${s.id}`] || s.groupId), status: "approved" })
+                  }>🔄 نقل وربط بالمجموعة</button>
+                  <button style={S.button} onClick={() =>
+                    update("students", s.id, { juz: Math.min(30, s.juz + 1) })
+                  }>➕ جزء حفظ</button>
+                  <a href={whatsappLink(s.phone, `السلام عليكم، بخصوص الطالب ${s.name} في مدرسة النور لتحفيظ القرآن الكريم: `)}
+                    target="_blank" rel="noreferrer">
+                    <button style={S.goldButton}>💬 واتساب</button>
+                  </a>
+                  <button style={S.danger} onClick={() => {
+                    if (confirm(`حذف ${s.name} نهائيا؟`)) remove("students", s.id);
+                  }}>🗑️ حذف</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {isAdmin && menu === "meet" && (
+            <div style={S.card}><h3>🎥 الحلقة الأونلاين</h3>
+              {input("meetLink", "لينك Google Meet")}
+              <button style={S.button} onClick={() =>
+                setDb((d) => ({ ...d, meetLink: form.meetLink || "" }))
+              }>حفظ ونشر للطلاب</button>
+              {db.meetLink && <p>اللينك الحالي: {db.meetLink}</p>}
+            </div>
+          )}
+        </>
+      )}
+      {tab === "messages" && (
+        <div style={S.card}><h2>💬 الرسائل والإشعارات 🔔</h2>
+          {isAdmin && pending.length > 0 && <p>🔔 عندك {pending.length} طلب انضمام مستني موافقتك</p>}
+          {db.messages.slice().reverse().map((m) => (
+            <p key={m.id}>{m.date} | {m.sender === "student" ? studentOf(m.studentId)?.name : "المعلم"}: {m.body}</p>
+          ))}
+        </div>
+      )}
+      {tab === "mushaf" && mushafTab}
+      {tab === "adhkar" && adhkarTab}
+      {tab === "more" && (
+        <div style={S.card}><h2>☰ المزيد</h2>
+          <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي</p>
+          <p>📅 حلقات النهارده: {todayGroups.map((g) => g.name).join("، ") || "مفيش"}</p>
+          <h3>📜 أحاديث وآيات عن فضل القرآن</h3>
+          {MOTIVATION.map((text) => <p key={text}>{text}</p>)}
+          <button style={S.danger} onClick={() => setSession(null)}>تسجيل الخروج</button>
+        </div>
+      )}
+      {bottomNav}
+    </main>
   );
 }
