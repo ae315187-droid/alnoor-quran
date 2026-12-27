@@ -114,7 +114,7 @@ const C = {
 };
 const S = {
   page: { direction: "rtl", fontFamily: "system-ui", color: C.ink, minHeight: "100vh", padding: "16px 16px 110px", background: "linear-gradient(180deg,#fff9c4,#fffde7 45%,#e8f5e9)" },
-  hero: { background: `linear-gradient(135deg,${C.green},#2e7d32)`, color: "#fff", padding: 22, borderRadius: 26, textAlign: "center", marginBottom: 14, border: `3px solid ${C.gold}`, boxShadow: "0 8px 22px rgba(27,94,32,.25)" },
+  hero: { position: "relative", background: `linear-gradient(135deg,${C.green},#2e7d32)`, color: "#fff", padding: "22px 22px 22px", borderRadius: 26, textAlign: "center", marginBottom: 14, border: `3px solid ${C.gold}`, boxShadow: "0 8px 22px rgba(27,94,32,.25)", overflow: "hidden" },
   card: { background: C.card, border: `2px solid ${C.gold}`, borderRadius: 26, padding: 18, marginBottom: 14, boxShadow: "0 6px 18px rgba(27,94,32,.10)" },
   input: { width: "100%", padding: 12, margin: "6px 0 12px", borderRadius: 14, border: "1px solid #c5d6c5", fontSize: 17, boxSizing: "border-box", background: "#fffef5" },
   button: { background: "linear-gradient(135deg,#2e7d32,#43a047)", color: "#fff", border: 0, borderRadius: 999, padding: "12px 24px", fontSize: 17, fontWeight: "bold", cursor: "pointer", margin: 4, boxShadow: "0 4px 12px rgba(46,125,50,.35)" },
@@ -335,23 +335,27 @@ export default function Home() {
         input:focus, select:focus { outline: none; border-color: #c8a415 !important; box-shadow: 0 0 0 3px rgba(200,164,21,.25); }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         main > div { animation: fadeUp .35s ease both; }
+        @keyframes logoSpin { 0% { transform: perspective(500px) rotateY(0deg); } 50% { transform: perspective(500px) rotateY(180deg) scale(1.06); } 100% { transform: perspective(500px) rotateY(360deg); } }
+        @keyframes logoGlow { 0%,100% { box-shadow: 0 0 0 3px rgba(200,164,21,.9), 0 6px 18px rgba(0,0,0,.35); } 50% { box-shadow: 0 0 22px 6px rgba(255,213,79,.85), 0 6px 18px rgba(0,0,0,.35); } }
+        .spinning-logo { animation: logoSpin 6s ease-in-out infinite, logoGlow 3s ease-in-out infinite; }
+        .spinning-logo-delay { animation: logoSpin 6s ease-in-out 1.5s infinite, logoGlow 3s ease-in-out 1.5s infinite; }
       `}</style>
       <div style={S.hero}>
-        <div style={{ display: "flex", justifyContent: "center", gap: 18 }}>
-          <div>
-            <img src="/12345.PNG" alt="شعار مدرسة النور" width="105" height="105"
+        <div style={{ display: "flex", justifyContent: "flex-start", gap: 12, marginBottom: 6 }}>
+          <div style={{ textAlign: "center" }}>
+            <img className="spinning-logo" src="/12345.PNG" alt="شعار مدرسة النور" width="82" height="82"
               style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff", objectFit: "cover" }}
               onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            <p style={{ margin: 4, fontSize: 13 }}>مدرسة النور بالجارحي</p>
+            <p style={{ margin: 3, fontSize: 12 }}>مدرسة النور</p>
           </div>
-          <div>
-            <img src="/26765.PNG" alt="شعار جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم" width="105" height="105"
+          <div style={{ textAlign: "center" }}>
+            <img className="spinning-logo-delay" src="/26765.PNG" alt="شعار جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم" width="82" height="82"
               style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff", objectFit: "cover" }}
               onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            <p style={{ margin: 4, fontSize: 13 }}>جمعية تنمية المجتمع</p>
+            <p style={{ margin: 3, fontSize: 12 }}>جمعية تنمية المجتمع</p>
           </div>
         </div>
-        <h1 style={{ color: "#ffd54f", margin: "8px 0 4px", fontSize: 26 }}>
+        <h1 style={{ color: "#ffd54f", margin: "4px 0", fontSize: 26 }}>
           مدرسة النور لتحفيظ القرآن الكريم بالجارحي
         </h1>
         <p style={{ margin: 4 }}>بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم 🌿</p>
