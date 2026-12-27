@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 // ============================================================
 // مدرسة النور لتحفيظ القرآن الكريم بالجارحي
+// جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم
 // مدير: صلاحيات كاملة | معلم: مجموعاته بس | طالب: صفحته بس
 // ============================================================
 
 const ADMIN_PASSWORD = "1234"; // غيرها لكلمة سر المدير
 const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const MONTH_NAMES = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const SURAHS = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 const RECITERS = {
   "🇪🇬 محمود خليل الحصري": "https://server13.mp3quran.net/husr/",
@@ -64,7 +66,7 @@ const EMPTY_DB = {
 };
 
 const today = new Date();
-const todayText = `${DAY_NAMES[today.getDay()]} ${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`;
+const todayText = `${DAY_NAMES[today.getDay()]} ${today.getDate()} ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}`;
 const quote = MOTIVATION[today.getDate() % MOTIVATION.length];
 
 function whatsappLink(phone, text) {
@@ -265,10 +267,11 @@ export default function Home() {
   }
 
   function login() {
-    if (form.loginType === "admin") {
+    const type = form.loginType || "طالب";
+    if (type === "مدير") {
       if (form.loginPassword !== ADMIN_PASSWORD) return setMessage("كلمة سر المدير غلط");
       setSession({ type: "admin", id: 0 });
-    } else if (form.loginType === "teacher") {
+    } else if (type === "معلم") {
       const found = db.teachers.find(
         (t) => t.phone === form.loginPhone && t.password === form.loginPassword
       );
@@ -303,7 +306,7 @@ export default function Home() {
       onChange={(e) => set(key, Number(e.target.value))}>
       {groups.map((g) => (
         <option key={g.id} value={g.id}>
-          {g.name} ({g.days.map((d) => DAY_NAMES[d]).join(" و")})
+          {g.name} ({g.days.map((d) => DAY_NAMES[d]).join(" و")}) {g.time || ""}
         </option>
       ))}
     </select>
@@ -334,14 +337,32 @@ export default function Home() {
         main > div { animation: fadeUp .35s ease both; }
       `}</style>
       <div style={S.hero}>
-        <img src="/logo.jpg" alt="شعار المدرسة" width="110"
-          style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff" }}
-          onError={(e) => { e.currentTarget.style.display = "none"; }} />
+        <div style={{ display: "flex", justifyContent: "center", gap: 18 }}>
+          <div>
+            <img src="/logo.jpg" alt="شعار مدرسة النور" width="105" height="105"
+              style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff", objectFit: "cover" }}
+              onError={(e) => {
+                if (!e.currentTarget.src.includes("/public/")) e.currentTarget.src = "/public/logo.jpg";
+                else e.currentTarget.style.display = "none";
+              }} />
+            <p style={{ margin: 4, fontSize: 13 }}>مدرسة النور بالجارحي</p>
+          </div>
+          <div>
+            <img src="/logo2.jpg" alt="شعار جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم" width="105" height="105"
+              style={{ borderRadius: "50%", border: `3px solid ${C.gold}`, background: "#fff", objectFit: "cover" }}
+              onError={(e) => {
+                if (!e.currentTarget.src.includes("/public/")) e.currentTarget.src = "/public/logo2.jpg";
+                else e.currentTarget.style.display = "none";
+              }} />
+            <p style={{ margin: 4, fontSize: 13 }}>جمعية تنمية المجتمع</p>
+          </div>
+        </div>
         <h1 style={{ color: "#ffd54f", margin: "8px 0 4px", fontSize: 26 }}>
           مدرسة النور لتحفيظ القرآن الكريم بالجارحي
         </h1>
+        <p style={{ margin: 4 }}>بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم 🌿</p>
         <p style={{ margin: 4 }}>خيركم من تعلم القرآن وعلمه 🏆</p>
-        <p style={{ margin: 4 }}>📅 {todayText}</p>
+        <p style={{ margin: 4, fontSize: 19, fontWeight: "bold" }}>📅 {todayText}</p>
       </div>
       <div style={{ ...S.card, textAlign: "center", fontSize: 19, background: C.yellowSoft }}>
         💡 {quote}
@@ -354,11 +375,36 @@ export default function Home() {
             color: i === today.getDay() ? "#fff" : C.ink,
           }}>{day}</span>
         ))}
-        <p style={{ margin: "8px 0 0" }}>
+        <p style={{ margin: "8px 0 0", fontSize: 18 }}>
           {todayGroups.length
-            ? `حلقات النهارده: ${todayGroups.map((g) => g.name).join("، ")} 🌿`
+            ? `حلقات النهارده: ${todayGroups.map((g) => `${g.name} ${g.time || ""}`).join("، ")} 🌿`
             : "مفيش حلقات النهارده، راجع وردك في البيت 🌱"}
         </p>
+        <h4>📅 تقويم {MONTH_NAMES[today.getMonth()]} {today.getFullYear()}</h4>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4 }}>
+          {DAY_NAMES.map((d) => <b key={d} style={{ fontSize: 12 }}>{d}</b>)}
+          {Array.from({ length: new Date(today.getFullYear(), today.getMonth(), 1).getDay() })
+            .map((_, i) => <span key={`e${i}`} />)}
+          {Array.from({ length: new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() }, (_, i) => i + 1)
+            .map((day) => {
+              const weekday = new Date(today.getFullYear(), today.getMonth(), day).getDay();
+              const hasGroup = db.groups.some((g) => g.days.includes(weekday));
+              return (
+                <span key={day} style={{
+                  padding: 6, borderRadius: 10, fontWeight: "bold",
+                  background: day === today.getDate() ? C.gold : hasGroup ? C.greenSoft : "#fff",
+                  color: day === today.getDate() ? "#fff" : C.ink,
+                  border: "1px solid #e0e0c8",
+                }}>{day}{hasGroup ? " 🌿" : ""}</span>
+              );
+            })}
+        </div>
+        <p>الدهبي هو النهارده {today.getDate()} {MONTH_NAMES[today.getMonth()]}، واللي جنبه 🌿 يوم حلقة</p>
+        {db.groups.map((g) => (
+          <p key={g.id} style={{ margin: 4 }}>
+            🌿 <b>{g.name}</b>: {g.days.map((d) => DAY_NAMES[d]).join(" و")} {g.time || ""}
+          </p>
+        ))}
       </div>
       {message && <div style={{ ...S.card, textAlign: "center" }}>{message}</div>}
     </>
@@ -411,11 +457,11 @@ export default function Home() {
         {header}
         <div style={S.card}>
           <h2>🔐 تسجيل الدخول</h2>
-          {select("loginType", ["student", "teacher", "admin"])}
+          {select("loginType", ["طالب", "معلم", "مدير"])}
           <p style={{ margin: 0 }}>
-            {form.loginType === "admin" ? "دخول المدير" : form.loginType === "teacher" ? "دخول المعلم" : "دخول الطالب"}
+            {(form.loginType || "طالب") === "مدير" ? "دخول المدير" : (form.loginType || "طالب") === "معلم" ? "دخول المعلم" : "دخول الطالب"}
           </p>
-          {form.loginType !== "admin" && input("loginPhone", "رقم التليفون", "tel")}
+          {(form.loginType || "طالب") !== "مدير" && input("loginPhone", "رقم التليفون", "tel")}
           {input("loginPassword", "كلمة المرور", "password")}
           <button style={S.button} onClick={login}>🚀 دخول</button>
         </div>
@@ -446,7 +492,7 @@ export default function Home() {
           <>
             <div style={S.card}>
               <h2>أهلا ببطل القرآن {me.name} 👋🌸</h2>
-              <p>{rankOf(me)} | {myGroup ? `${myGroup.name} (${myGroup.days.map((d) => DAY_NAMES[d]).join(" و")})` : ""}</p>
+              <p>{rankOf(me)} | {myGroup ? `${myGroup.name} (${myGroup.days.map((d) => DAY_NAMES[d]).join(" و")}) ${myGroup.time || ""}` : ""}</p>
               <p style={{ fontWeight: "bold" }}>⭐ تقدم حفظي: {me.juz} / 30 جزء</p>
               <div style={{ background: C.greenSoft, borderRadius: 999, height: 26, overflow: "hidden", border: `2px solid ${C.gold}` }}>
                 <div style={{ width: `${(me.juz / 30) * 100}%`, height: "100%", background: "linear-gradient(90deg,#2e7d32,#c8a415)" }} />
@@ -537,8 +583,8 @@ export default function Home() {
           <div style={S.card}>
             <h2>☰ المزيد</h2>
             <p>🔔 عندك {myMessages.length} رسالة وإشعار</p>
-            <p>📅 أيام حلقتك: {myGroup ? myGroup.days.map((d) => DAY_NAMES[d]).join(" و") : ""}</p>
-            <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي، خيركم من تعلم القرآن وعلمه</p>
+            <p>📅 أيام حلقتك: {myGroup ? `${myGroup.days.map((d) => DAY_NAMES[d]).join(" و")} ${myGroup.time || ""}` : ""}</p>
+            <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي، بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p>
             <h3>📜 أحاديث وآيات عن فضل القرآن</h3>
             {MOTIVATION.map((text) => <p key={text}>{text}</p>)}
             <button style={S.danger} onClick={() => setSession(null)}>تسجيل الخروج</button>
@@ -567,7 +613,7 @@ export default function Home() {
         <>
           <div style={S.card}>
             <h2>{isAdmin ? "👑 لوحة المدير" : `👨‍🏫 أهلا أستاذ ${myTeacher?.name || ""}`}</h2>
-            <p>{isAdmin ? "صلاحيات كاملة على المنصة كلها" : `مجموعاتك: ${visibleGroups.map((g) => g.name).join("، ") || "لسه المشرف مضبطهاش"}`}</p>
+            <p>{isAdmin ? "صلاحيات كاملة على المنصة كلها" : `مجموعاتك: ${visibleGroups.map((g) => `${g.name} ${g.time || ""}`).join("، ") || "لسه المشرف مضبطهاش"}`}</p>
             <div style={S.grid}>
               {menuTiles.map(([key, label], i) => (
                 <div key={key} style={{ ...S.tile, background: TILE_COLORS[i % TILE_COLORS.length] }}
@@ -593,7 +639,7 @@ export default function Home() {
                 ))}
               </div>
               {visibleGroups.map((g) => (
-                <p key={g.id}><b>🌿 {g.name}</b> ({g.days.map((d) => DAY_NAMES[d]).join(" و")})
+                <p key={g.id}><b>🌿 {g.name}</b> ({g.days.map((d) => DAY_NAMES[d]).join(" و")}) {g.time || ""}
                   {isAdmin && teacherOf(g.teacherId) ? ` | المعلم: ${teacherOf(g.teacherId).name}` : ""}
                   {` | ${approved.filter((s) => s.groupId === g.id).length} طالب`}</p>
               ))}
@@ -766,8 +812,9 @@ export default function Home() {
                 </p>
               ))}
               <hr />
-              <h4>➕ إضافة مجموعة وربطها بمعلم وأيام</h4>
+              <h4>➕ إضافة مجموعة وربطها بمعلم وأيام وميعاد</h4>
               {input("groupName", "اسم المجموعة، مثلا: مجموعة النور أ")}
+              {input("groupTime", "ميعاد الحلقة، مثلا: الساعة 4 عصرا")}
               <select style={S.input} value={form.groupTeacher || db.teachers[0]?.id || ""}
                 onChange={(e) => set("groupTeacher", Number(e.target.value))}>
                 {db.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -785,10 +832,10 @@ export default function Home() {
               </div>
               <button style={S.goldButton} onClick={() => {
                 if (form.groupName)
-                  add("groups", { name: form.groupName, teacherId: Number(form.groupTeacher || db.teachers[0]?.id || 0), days: form.groupDays || [] });
+                  add("groups", { name: form.groupName, time: form.groupTime || "", teacherId: Number(form.groupTeacher || db.teachers[0]?.id || 0), days: form.groupDays || [] });
               }}>إضافة المجموعة وربطها</button>
               {db.groups.map((g) => (
-                <p key={g.id}>🌿 {g.name} | {g.days.map((d) => DAY_NAMES[d]).join(" و")} | المعلم: {teacherOf(g.teacherId)?.name || "لسه"}
+                <p key={g.id}>🌿 {g.name} | {g.days.map((d) => DAY_NAMES[d]).join(" و")} {g.time || ""} | المعلم: {teacherOf(g.teacherId)?.name || "لسه"}
                   <button style={S.danger} onClick={() => { if (confirm(`حذف مجموعة ${g.name}؟`)) remove("groups", g.id); }}>حذف</button>
                 </p>
               ))}
@@ -855,8 +902,8 @@ export default function Home() {
       {tab === "adhkar" && adhkarTab}
       {tab === "more" && (
         <div style={S.card}><h2>☰ المزيد</h2>
-          <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي</p>
-          <p>📅 حلقات النهارده: {todayGroups.map((g) => g.name).join("، ") || "مفيش"}</p>
+          <p>ℹ️ مدرسة النور لتحفيظ القرآن الكريم بالجارحي، بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p>
+          <p>📅 حلقات النهارده: {todayGroups.map((g) => `${g.name} ${g.time || ""}`).join("، ") || "مفيش"}</p>
           <h3>📜 أحاديث وآيات عن فضل القرآن</h3>
           {MOTIVATION.map((text) => <p key={text}>{text}</p>)}
           <button style={S.danger} onClick={() => setSession(null)}>تسجيل الخروج</button>
