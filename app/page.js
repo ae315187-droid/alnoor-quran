@@ -63,22 +63,31 @@ body:JSON.stringify([{id:1,at:db.archive.at,data:db.archive.data}])});
 else await sbFetch("archive?id=eq.1",{method:"DELETE"})}
 function pdf(t,h,rows){const w=open("","_blank");if(!w)return alert("اسمح بفتح النوافذ");
 w.document.write(`<html dir="rtl"><head><title>${t}</title><style>@page{size:A4;margin:12mm}body{font-family:Georgia,serif;color:#0f3d33}.head{display:flex;gap:14px;border-bottom:3px double #b8860b;padding-bottom:10px}.head img{width:64px;height:64px;border-radius:50%;border:2px solid #b8860b;object-fit:cover}h2{text-align:center}table{width:100%;border-collapse:collapse}th{background:#0f3d33;color:#f6e7bd;padding:9px;border:1px solid #b8860b}td{padding:8px;border:1px solid #c9b98a;text-align:center}tr:nth-child(even) td{background:#fdf6e9}</style></head><body><div class="head"><img src="${location.origin}/12345.PNG"><img src="${location.origin}/26765.PNG"><div><h1>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1><div>جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم | ${todayText}</div></div></div><h2>۞ ${t} ۞</h2><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</table><p style="text-align:center">۞ خيركم من تعلم القرآن وعلمه ۞</p><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
-const CSS=`*{box-sizing:border-box}p{margin:6px 0}.pg{direction:rtl;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:#1e2b26;min-height:100vh;padding:12px 12px 92px;background:linear-gradient(180deg,#f8f4ea,#eef4ee);max-width:760px;margin:0 auto}
-.hero{background:linear-gradient(160deg,#0f3d33,#1a6350 65%,#0f3d33);color:#fdf6e9;padding:14px 16px 18px;border-radius:64px 64px 24px 24px;text-align:center;margin-bottom:12px;border:2px solid #b8860b}
-.c{background:#fff;border:1px solid #e6dfcd;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px rgba(15,61,51,.08)}
-.i{width:100%;padding:11px 14px;margin:5px 0 10px;border-radius:4px 16px 4px 16px;border:1px solid #c9b98a;font-size:16px;background:#fffaf0;font-family:inherit}
-.b,.g,.d{border-radius:4px 16px 4px 16px;padding:9px 16px;font-size:15px;font-weight:bold;cursor:pointer;margin:3px;font-family:inherit}
-.b{background:linear-gradient(180deg,#1a6350,#0f3d33);color:#f6e7bd;border:1px solid #b8860b;box-shadow:0 4px 0 #08251f}
-.g{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33;border:1px solid #7c5a06;border-radius:16px 4px 16px 4px;box-shadow:0 4px 0 #7c5a06}
-.d{background:linear-gradient(180deg,#a63d40,#7f1d1d);color:#fdf6e9;border:1px solid #5f1212;box-shadow:0 4px 0 #450a0a}
-.nav{position:fixed;bottom:0;right:0;left:0;background:linear-gradient(180deg,#1a6350,#0f3d33);display:flex;justify-content:space-around;padding:8px 4px;z-index:20;border-top:3px solid #b8860b}
-.nb,.no{border:0;font-size:14px;font-weight:bold;cursor:pointer;padding:7px 8px;border-radius:12px;font-family:inherit}
-.nb{background:transparent;color:#fdf6e9}.no{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33}
-.badge{display:inline-block;background:#fdf6e9;border:1px solid #c9b98a;border-radius:999px;padding:4px 12px;margin:3px;font-weight:bold;font-size:14px}
-.chip,.chipo{flex:0 0 auto;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
-.chip{background:#fff;color:#0f3d33;border:1px solid #c9b98a}.chipo{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33;border:1px solid #7c5a06}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10}.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0e8d2}
-.ms{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}.ms::-webkit-scrollbar{display:none}
+const CSS=`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+p{margin:6px 0}h1,h2,h3,h4{margin:8px 0;line-height:1.4}
+.pg{direction:rtl;font-family:Georgia,serif;font-size:17px;line-height:1.65;color:#1e2b26;min-height:100vh;padding:0 14px 110px;background:radial-gradient(600px 300px at 50% -80px,#f6e7bd,transparent),linear-gradient(180deg,#fbf7ec,#eef4ee);max-width:760px;margin:0 auto}
+.hero{position:relative;overflow:hidden;background:radial-gradient(220px 140px at 85% 0,rgba(232,194,94,.45),transparent),linear-gradient(160deg,#08251f,#17594a 60%,#0f3d33);color:#fdf6e9;padding:18px 16px 22px;border-radius:0 0 90px 90px/0 0 54px 54px;text-align:center;margin:0 -14px 14px;border-bottom:3px solid #b8860b;box-shadow:0 14px 30px rgba(15,61,51,.25)}
+.hero img{box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.c{background:rgba(255,255,255,.96);border:1px solid #eadfc2;border-radius:26px;padding:18px;margin-bottom:14px;box-shadow:0 10px 26px rgba(15,61,51,.09)}
+.i{width:100%;padding:14px 16px;margin:5px 0 11px;border-radius:18px;border:1.5px solid #ddcfa4;font-size:17px;background:#fffaf0;font-family:inherit;color:#1e2b26;outline:none}
+.i:focus{border-color:#17594a;background:#fff;box-shadow:0 0 0 4px rgba(23,89,74,.13)}
+.b,.g,.d{border-radius:999px;padding:12px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin:4px;font-family:inherit;transition:transform .12s,box-shadow .12s}
+.b:active,.g:active,.d:active,.chip:active,.chipo:active{transform:scale(.96)}
+.b{background:linear-gradient(180deg,#1d6a55,#0f3d33);color:#f6e7bd;border:1px solid #b8860b;box-shadow:0 6px 16px rgba(15,61,51,.3)}
+.g{background:linear-gradient(180deg,#f0cd6b,#c9971c);color:#0f3d33;border:1px solid #a87c10;box-shadow:0 6px 16px rgba(184,134,11,.35)}
+.d{background:linear-gradient(180deg,#b84a4e,#8c2222);color:#fdf6e9;border:1px solid #6d1616;box-shadow:0 6px 16px rgba(140,34,34,.3)}
+.nav{position:fixed;bottom:12px;right:12px;left:12px;max-width:736px;margin:0 auto;background:linear-gradient(180deg,rgba(29,106,85,.97),rgba(15,61,51,.97));display:flex;justify-content:space-around;padding:9px 6px;z-index:20;border:1.5px solid #b8860b;border-radius:999px;box-shadow:0 16px 34px rgba(8,37,31,.4);backdrop-filter:blur(8px)}
+.nb,.no{border:0;font-size:15px;font-weight:bold;cursor:pointer;padding:9px 12px;border-radius:999px;font-family:inherit}
+.nb{background:transparent;color:#fdf6e9}.no{background:linear-gradient(180deg,#f0cd6b,#c9971c);color:#0f3d33;box-shadow:0 4px 12px rgba(184,134,11,.45)}
+.badge{display:inline-block;background:linear-gradient(180deg,#fffaf0,#fdf0cd);border:1px solid #ddcfa4;border-radius:999px;padding:6px 14px;margin:3px;font-weight:bold;font-size:15px;color:#0f3d33}
+.chip,.chipo{flex:0 0 auto;border-radius:999px;padding:11px 18px;font-size:16px;font-weight:bold;cursor:pointer;font-family:inherit;transition:transform .12s}
+.chip{background:#fff;color:#0f3d33;border:1.5px solid #ddcfa4;box-shadow:0 4px 12px rgba(15,61,51,.07)}
+.chipo{background:linear-gradient(180deg,#f0cd6b,#c9971c);color:#0f3d33;border:1.5px solid #a87c10;box-shadow:0 6px 16px rgba(184,134,11,.4)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f3ead2}
+.ms{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.ms>*{scroll-snap-align:start}.ms::-webkit-scrollbar{display:none}
+audio{border-radius:999px}
 @keyframes spin{to{transform:perspective(500px) rotateY(360deg)}}.spin{animation:spin 1.4s ease-in-out 1;cursor:pointer}.logo{cursor:pointer}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.floaty{animation:floaty 3s ease-in-out infinite}`;
 const Row=({l,v})=>(<div className="row"><span style={{color:"#5b6b62",fontWeight:"bold"}}>{l}</span><b>{v||"—"}</b></div>),
