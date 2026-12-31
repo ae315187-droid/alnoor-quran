@@ -253,8 +253,12 @@ return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,paddi
 {ev.notes&&<p style={{fontSize:14}}>{ev.notes}</p>}
 {st&&<button className={joined||full?"g":"b"} disabled={joined||full} onClick={()=>{upsert("eventSignups",{eventId:ev.id,studentId:st.id},{name:st.name});setMsg(`اتسجلت في ${ev.title} ۞`)}}>{joined?"انت مسجل ۞":full?"الأماكن كملت":"سجل اسمي"}</button>}
 </div>)})}{!db.events.filter(shown).length&&<p>لسه مفيش رحلات ولا حفلات</p>}</div>);
-if(!session)return(<main className="pg">{header}
-<div className="c"><h2 style={{textAlign:"center",color:"#0b3d2e"}}>۩ تسجيل الدخول ۩</h2>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+{[["۩","الإعلانات","آخر أخبار المدرسة"],["◎","الريكوردات","تسجيلات المعلمين"],["؟","الاختبارات","مسابقات ونقاط"],["۞","الشهادات","تكريم الحفظة"]].map(([ic,t,d])=>(
+<button key={t} type="button" className="c" style={{margin:0,padding:18,textAlign:"center",cursor:"pointer",fontFamily:"inherit"}}
+onClick={()=>setMsg("سجل دخولك الأول عشان تفتح "+t)}>
+<div style={{width:56,height:56,margin:"0 auto 8px",borderRadius:"50%",background:"linear-gradient(180deg,#1b6b4a,#0b3d2e)",border:"2px solid #b8860b",color:"#e8c25e",display:"flex",alignItems:"center",justifyContent:"center",fontSize:27}}>{ic}</div>
+<b style={{fontSize:19,color:"#0b3d2e"}}>{t}</b><div style={{fontSize:14,color:"#6b5a2a"}}>{d}</div></button>))}</div>
 <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9,marginBottom:10}}>
 {[["طالب","۞"],["معلم","✒"],["مدير","❖"]].map(([t,ic])=>(
 <button key={t} type="button" className={(form.loginType||"طالب")===t?"g":"b"} style={{margin:0,padding:"14px 4px",fontSize:17}} onClick={()=>set("loginType",t)}>
@@ -291,6 +295,22 @@ return(<main className="pg">{header}{tab==="home"&&<>
 {missions.map(([k,l])=>(<label key={k} style={{display:"block",padding:"11px 13px",marginBottom:8,borderRadius:14,background:mission[k]?"#e6f0ea":"#fffaf0",textDecoration:mission[k]?"line-through":"none"}}>
 <input type="checkbox" checked={!!mission[k]} onChange={e=>setMission(m=>({...m,[k]:e.target.checked}))}/> {l}</label>))}
 <button className="b" onClick={()=>setTab("mushaf")}>المصحف</button><button className="g" onClick={()=>setTab("adhkar")}>الأذكار</button></div>
+  <div className="c"><h3 style={{textAlign:"center",color:"#0b3d2e"}}>✦ أقسامي ✦</h3>
+<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
+{[["✧","درجاتي","درجاتي"],["◎","تسجيلات المعلم","تسجيلات المعلم"],["؟","المسابقات","المسابقات"],
+["▣","مستنداتي","مستندات الأحكام"],["◷","آخر حلقة","آخر حلقة"],["❦","وردي","وردي"],
+["◷","الزيارات","مواعيد الزيارات"],["✦","الرحلات والحفلات","الرحلات والحفلات"],["۩","لوحة التكريم","لوحة التكريم"]].map(([ic,t,q])=>(
+<button key={t} type="button" onClick={()=>{const e=[...document.querySelectorAll("h3")].find(x=>x.textContent.includes(q));e&&e.scrollIntoView({behavior:"smooth",block:"start"})}}
+style={{borderRadius:20,padding:"14px 4px",cursor:"pointer",fontFamily:"inherit",fontWeight:"bold",fontSize:15,color:"#0b3d2e",
+background:"linear-gradient(180deg,#fffdf6,#fdf6e9)",border:"1.5px solid #c9b98a",boxShadow:"0 6px 16px rgba(90,70,20,.14)"}}>
+<div style={{fontSize:25,color:"#b8860b"}}>{ic}</div>{t}</button>))}
+<button type="button" onClick={()=>setTab("messages")} style={{borderRadius:20,padding:"14px 4px",cursor:"pointer",fontFamily:"inherit",fontWeight:"bold",fontSize:15,color:"#0b3d2e",background:"linear-gradient(180deg,#fffdf6,#fdf6e9)",border:"1.5px solid #c9b98a"}}>
+<div style={{fontSize:25,color:"#b8860b"}}>✉</div>رسائلي</button>
+<button type="button" onClick={()=>setTab("mushaf")} style={{borderRadius:20,padding:"14px 4px",cursor:"pointer",fontFamily:"inherit",fontWeight:"bold",fontSize:15,color:"#0b3d2e",background:"linear-gradient(180deg,#fffdf6,#fdf6e9)",border:"1.5px solid #c9b98a"}}>
+<div style={{fontSize:25,color:"#b8860b"}}>۞</div>المصحف</button>
+<button type="button" onClick={()=>setTab("adhkar")} style={{borderRadius:20,padding:"14px 4px",cursor:"pointer",fontFamily:"inherit",fontWeight:"bold",fontSize:15,color:"#0b3d2e",background:"linear-gradient(180deg,#fffdf6,#fdf6e9)",border:"1.5px solid #c9b98a"}}>
+<div style={{fontSize:25,color:"#b8860b"}}>❀</div>الأذكار</button>
+</div></div>
 <div className="c"><h3>✧ درجاتي {lg?`| ${lg.date}`:""}</h3>
 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:10}}>
 <Grade l="الحفظ" v={lg?.memorization} c="#e6f0ea"/><Grade l="المراجعة" v={lg?.review} c="#fdf6e9"/>
@@ -346,7 +366,14 @@ return(<main className="pg">{header}{tab==="home"&&<>
 <div style={{color:"#fdf6e9"}}><b style={{fontSize:18}}>حلقات النور</b>
 <div style={{fontSize:13}}>{isAdmin?"المدير: كل المجموعات":`${title(myT)}: مجموعاتك بس`}</div></div>
 <button className="d" style={{marginRight:"auto"}} onClick={()=>setSession(null)}>خروج</button></div>
-<div className="ms">{tiles.map(([k,l])=>(<button key={k} className={menu===k?"chipo":"chip"} onClick={()=>{setMenu(k);setForm(f=>({...f,editCol:"",editId:0}))}}>{l}</button>))}</div></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
+{tiles.map(([k,l])=>{const n=k==="requests"?pending.length:k==="messages"?db.messages.length:k==="announcements"?anns.length:0;
+return(<button key={k} type="button" onClick={()=>{setMenu(k);setForm(f=>({...f,editCol:"",editId:0}))}}
+style={{position:"relative",borderRadius:20,padding:"14px 4px",cursor:"pointer",fontFamily:"inherit",fontWeight:"bold",fontSize:15,
+background:menu===k?"linear-gradient(180deg,#f0cd6b,#c9971c)":"linear-gradient(180deg,#fffdf6,#fdf6e9)",
+color:"#0b3d2e",border:menu===k?"2px solid #8a6d1f":"1.5px solid #c9b98a",boxShadow:"0 6px 16px rgba(90,70,20,.14)"}}>
+{n>0&&<span style={{position:"absolute",top:-7,left:-4,background:"#b91c1c",color:"#fff",borderRadius:999,minWidth:24,height:24,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:13,padding:"0 6px"}}>{n}</span>}
+<div style={{fontSize:25,color:"#b8860b"}}>{l.split(" ")[0]}</div>{l.split(" ").slice(1).join(" ")}</button>)})}</div></div>
 
 {menu==="dashboard"&&(()=>{const days14=Array.from({length:14},(_,i)=>new Date(today.getFullYear(),today.getMonth(),today.getDate()-13+i)),
 series=days14.map(d=>{const t=dText(d);return{label:`${d.getDate()}/${d.getMonth()+1}`,total:attU.filter(a=>a.date===t).length+recU.filter(r=>r.date===t).length+evalU.filter(e=>e.date===t).length+ansU.filter(a=>a.date===t).length+db.messages.filter(m=>m.date===t).length}}),
