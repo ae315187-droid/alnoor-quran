@@ -254,7 +254,11 @@ return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,paddi
 {st&&<button className={joined||full?"g":"b"} disabled={joined||full} onClick={()=>{upsert("eventSignups",{eventId:ev.id,studentId:st.id},{name:st.name});setMsg(`اتسجلت في ${ev.title} ۞`)}}>{joined?"انت مسجل ۞":full?"الأماكن كملت":"سجل اسمي"}</button>}
 </div>)})}{!db.events.filter(shown).length&&<p>لسه مفيش رحلات ولا حفلات</p>}</div>);
 if(!session)return(<main className="pg">{header}
-<div className="c"><h2>۩ تسجيل الدخول</h2>{sel("loginType",["طالب","معلم","مدير"])}
+<div className="c"><h2 style={{textAlign:"center",color:"#0b3d2e"}}>۩ تسجيل الدخول ۩</h2>
+<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9,marginBottom:10}}>
+{[["طالب","۞"],["معلم","✒"],["مدير","❖"]].map(([t,ic])=>(
+<button key={t} type="button" className={(form.loginType||"طالب")===t?"g":"b"} style={{margin:0,padding:"14px 4px",fontSize:17}} onClick={()=>set("loginType",t)}>
+<div style={{fontSize:24}}>{ic}</div>دخول {t}</button>))}</div>
 {(form.loginType||"طالب")!=="مدير"&&inp("loginName",(form.loginType||"طالب")==="معلم"?"اسم المعلم":"اسم الطالب")}
 {(form.loginType||"طالب")!=="مدير"&&inp("loginPhone","رقم التليفون","tel")}{pass("loginPassword","كلمة المرور")}
 <button className="b" style={{width:"100%",padding:13}} onClick={login}>دخول ۞</button></div>
