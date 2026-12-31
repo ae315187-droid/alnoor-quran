@@ -193,7 +193,7 @@ tData=(p,t)=>({gender:form[p+"Gender"]??t?.gender??"ذكر",residence:form[p+"Re
 function Crud({col,head,fields,can=true,extra}){const list=db[col].slice().reverse();
 return(<div><h2>{head}</h2>{pdfBtn(head,fields.map(f=>f[1]).concat("تظهر لحد"),list.map(x=>fields.map(f=>x[f[0]]).concat(x.expiresAt||"على طول")))}
 {can&&<div className="c"><h3>{form.editCol===col?"قسم التعديل":"إضافة"}</h3>
-{fields.map(([k,l,type,opts])=>opts?sel(col+"_"+k,opts):inp(col+"_"+k,l,type||"text"))}{expiry(col+"_exp")}
+{fields.map(([k,l,type,opts])=>type==="record"?<div key={k}><button type="button" className="d" style={{width:"100%",padding:12}} onClick={async()=>{if(window._mr&&window._mr.state==="recording"){window._mr.stop();return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true});window._ch=[];window._mr=new MediaRecorder(s);window._mr.ondataavailable=e=>window._ch.push(e.data);window._mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const r=new FileReader();r.onload=()=>setForm(f=>({...f,[col+"_"+k]:r.result,_rec:""}));r.readAsDataURL(new Blob(window._ch,{type:window._mr.mimeType||"audio/webm"}))};window._mr.start();setForm(f=>({...f,_rec:col+"_"+k}))}catch(e){alert("اسمح باستخدام الميكروفون")}}}>{form._rec===col+"_"+k?"⏹ إيقاف التسجيل":"🎙️ ابدأ التسجيل"}</button>{String(form[col+"_"+k]||"").startsWith("data:audio")&&<audio controls src={form[col+"_"+k]} style={{width:"100%"}}/>}</div>:opts?sel(col+"_"+k,opts):inp(col+"_"+k,l,type||"text"))}{expiry(col+"_exp")}
 <button className="g" style={{width:"100%",padding:12}} onClick={()=>{const row={expiresAt:form[col+"_exp"]||""};
 fields.forEach(([k,l,type])=>row[k]=type==="number"?+form[col+"_"+k]||0:form[col+"_"+k]||"");
 if(extra)Object.assign(row,extra(row));save(col,row,"اتحفظ ۞")}}>حفظ</button></div>}
@@ -591,7 +591,7 @@ setMsg(`اتسجل ${s.name} مرة واحدة، والتعديل على نفس 
 <button className="d" onClick={()=>del("homework",h.id)}>حذف</button></p>))}</div>)}
 
 {menu==="voice"&&<Crud col="voiceNotes" head="◎ ريكوردات بمدة ظهور"
-fields={[["kind","النوع","text",["قراءة الجديد","تصحيح أخطاء","مراجعة","موعظة"]],["title","العنوان"],["link","لينك Google Drive"],["target","لمين","text",["الكل",...vGroups.map(g=>g.name),...vStudents.map(s=>s.name)]]]}
+fields={[["kind","النوع","text",["قراءة الجديد","تصحيح أخطاء","مراجعة","موعظة"]],["title","العنوان"],["link","التسجيل الصوتي","record"],["target","لمين","text",["الكل",...vGroups.map(g=>g.name),...vStudents.map(s=>s.name)]]]}
 extra={row=>{const st=vStudents.find(s=>s.name===row.target);return{groupId:targetGroup(row.target)?.id||0,studentId:st?.id||0}}}/>}
 {menu==="quiz"&&<Crud col="quiz" head="؟ المسابقات، العامة للمدير والخاصة لمعلم المجموعة" can={canQuiz}
 fields={[["scope","النوع","text",[...(isAdmin?["عام"]:[]),...vGroups.map(g=>String(g.id))]],["question","السؤال"],["option1","اختيار 1"],["option2","اختيار 2"],["option3","اختيار 3"],["answer","الإجابة الصح"],["points","النقط","number"]]}/>}
