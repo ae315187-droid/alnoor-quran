@@ -229,7 +229,7 @@ onError={e=>e.currentTarget.style.display="none"}/><p style={{fontSize:10,margin
 <div key={en} style={{background:"linear-gradient(180deg,#0b3d2e,#14532d)",border:"1.5px solid #b8860b",borderRadius:18,padding:"10px 4px",color:"#fdf6e9"}}>
 <div style={{color:"#e8c25e",fontSize:19}}>{ic}</div><b>{ar}</b>
 <div style={{color:"#f6e7bd",fontWeight:"bold"}}>{prayer[en]}</div></div>))}</div></div>}
-<p style={{fontWeight:"bold"}}>{db.groups.filter(g=>g.days.includes(today.getDay())).length?`حلقات النهارده: ${db.groups.filter(g=>g.days.includes(today.getDay())).map(g=>`${g.name} ${g.time||""}`).join("، ")}`:"مفيش حلقات النهارده"}</p>
+{session&&<div className="c"><p style={{fontWeight:"bold"}}>{db.groups.filter(g=>g.days.includes(today.getDay())).length?`حلقات النهارده: ${db.groups.filter(g=>g.days.includes(today.getDay())).map(g=>`${g.name} ${g.time||""}`).join("، ")}`:"مفيش حلقات النهارده"}</p>
 {db.groups.map(g=><span key={g.id} className="badge">{g.name}: {g.days.map(d=>DAYS[d]).join(" و")} {g.time||""}</span>)}</div>}
 {msg&&<div className="c" style={{textAlign:"center",padding:12,fontWeight:"bold"}}>{msg}</div>}</>),
 nav=session&&(<nav className="nav">{[["home","⌂ الرئيسية"],["messages","✉ الرسائل"],["mushaf","۞ المصحف"],["adhkar","❀ الأذكار"],["more","❖ المزيد"]].map(([k,l])=>(
