@@ -49,8 +49,9 @@ if(ar.ok){const a=(await ar.json())[0];out.archive=a?{at:a.at,data:a.data}:null}
 return out}
 async function sbSave(db){const cols=await sbCols(),keys=Object.keys(TABLES);
 for(const k of keys){const t=TABLES[k],rows=(db[k]||[]).map(x=>toRow(x,cols[t]||[]));
-if(rows.length)await sbFetch(`${t}?on_conflict=id`,{method:"POST",
-headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify(rows)})}
+if(rows.length){const r=await sbFetch(`${t}?on_conflict=id`,{method:"POST",
+headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify(rows)});
+if(!r.ok){alert(t+": "+await r.text());return}}}
 for(const k of[...keys].reverse()){const t=TABLES[k],r=await sbFetch(`${t}?select=id`);
 if(!r.ok)continue;const have=new Set((db[k]||[]).map(x=>x.id)),
 gone=(await r.json()).map(x=>x.id).filter(id=>!have.has(id));
