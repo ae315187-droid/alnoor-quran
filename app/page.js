@@ -1,12 +1,11 @@
 "use client";
 import{useEffect,useState}from"react";
-const ADMIN_PASSWORD="98765",DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],
-MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],
+const ADMIN_PASSWORD="98765",DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],
 SURAHS="الفاتحة البقرة آل-عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس".split(" ").map(s=>s.replace("-"," ")),
 REC={"الحصري":"https://server13.mp3quran.net/husr/","المنشاوي":"https://server10.mp3quran.net/minsh/","عبد الباسط":"https://server7.mp3quran.net/basit/","مصطفى إسماعيل":"https://server8.mp3quran.net/mustafa/","البنا":"https://server8.mp3quran.net/banna/","السديس":"https://server11.mp3quran.net/sds/","المعيقلي":"https://server12.mp3quran.net/maher/","الغامدي":"https://server7.mp3quran.net/s_gmd/","العفاسي":"https://server8.mp3quran.net/afs/"},
 QUOTES=["قال ﷺ: «خيركم من تعلم القرآن وعلمه» ۞","قال ﷺ: «الماهر بالقرآن مع السفرة الكرام البررة» ۞","قال ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعا لأصحابه» ۞","﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾ ۞","﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ ۞"],
 ADHKAR=[["سبحان الله",33],["الحمد لله",33],["الله أكبر",33],["لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",10],["أستغفر الله العظيم وأتوب إليه",100],["اللهم صل وسلم على نبينا محمد",10]],
-EMPTY={teachers:[],groups:[],students:[],attendance:[],departures:[],teacherAttendance:[],recitations:[],evaluations:[],homework:[],messages:[],board:[],quiz:[],answers:[],voiceNotes:[],announcements:[],documents:[],visits:[],events:[],eventSignups:[],certificates:[],adminPassword:"",meetLink:"",permissions:{events:true,announcements:true,quiz:true}},
+EMPTY={teachers:[],groups:[],students:[],attendance:[],departures:[],teacherAttendance:[],recitations:[],evaluations:[],homework:[],messages:[],board:[],quiz:[],answers:[],voiceNotes:[],announcements:[],documents:[],visits:[],events:[],eventSignups:[],certificates:[],adminPassword:"",meetLink:"",permissions:{events:true,announcements:true,quiz:true},archive:null,resetLog:[]},
 today=new Date(),iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,todayISO=iso(today),
 dText=d=>`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,todayText=dText(today),
 nowT=()=>new Date().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}),
@@ -15,10 +14,11 @@ aLink=u=>{const m=String(u||"").match(/\/d\/([\w-]+)/);return m?`https://drive.g
 norm=n=>String(n||"").trim().replace(/\s+/g," "),mask=id=>id?`••••••••••${String(id).slice(-4)}`:"مش متسجل",
 title=t=>!t?"":(t.gender==="أنثى"?"فضيلة الشيخة ":"فضيلة الشيخ ")+t.name,shown=x=>!x.expiresAt||x.expiresAt>=todayISO,
 rank=s=>s.juz>=30?"۞ خاتم القرآن":s.juz>=25?"❖ حافظ متقن":s.juz>=20?"✦ نجم الحلقة":s.juz>=15?"✧ رفيق حفظ":s.juz>=10?"❀ طالب متميز":s.juz>=5?"❁ طالب مجتهد":s.juz>=1?"✿ بطل صاعد":"❧ بطل صغير",
-reg=(s,db)=>{const r=db.attendance.filter(a=>a.studentId===s.id),p=r.filter(a=>a.status==="حاضر").length,a=r.filter(x=>x.status==="غائب").length,e=r.filter(x=>x.status==="معتذر").length,rate=r.length?Math.round(p/r.length*100):null;return{present:p,absent:a,excused:e,rate,regular:rate===null||rate>=80}};
+dedupe=(a,k)=>{const m=new Map();a.forEach(x=>m.set(k(x),x));return[...m.values()]},
+reg=(s,db)=>{const r=dedupe(db.attendance,a=>a.studentId+"|"+a.date).filter(a=>a.studentId===s.id),p=r.filter(a=>a.status==="حاضر").length,a=r.filter(x=>x.status==="غائب").length,e=r.filter(x=>x.status==="معتذر").length,rate=r.length?Math.round(p/r.length*100):null;return{present:p,absent:a,excused:e,rate,regular:rate===null||rate>=80}};
 function pdf(t,h,rows){const w=open("","_blank");if(!w)return alert("اسمح بفتح النوافذ");
 w.document.write(`<html dir="rtl"><head><title>${t}</title><style>@page{size:A4;margin:12mm}body{font-family:Georgia,serif;color:#0f3d33}.head{display:flex;gap:14px;border-bottom:3px double #b8860b;padding-bottom:10px}.head img{width:64px;height:64px;border-radius:50%;border:2px solid #b8860b;object-fit:cover}h2{text-align:center}table{width:100%;border-collapse:collapse}th{background:#0f3d33;color:#f6e7bd;padding:9px;border:1px solid #b8860b}td{padding:8px;border:1px solid #c9b98a;text-align:center}tr:nth-child(even) td{background:#fdf6e9}</style></head><body><div class="head"><img src="${location.origin}/12345.PNG"><img src="${location.origin}/26765.PNG"><div><h1>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1><div>جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم | ${todayText}</div></div></div><h2>۞ ${t} ۞</h2><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</table><p style="text-align:center">۞ خيركم من تعلم القرآن وعلمه ۞</p><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
-const CSS=`*{box-sizing:border-box}p{margin:6px 0}body{margin:0}.pg{direction:rtl;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:#1e2b26;min-height:100vh;padding:12px 12px 92px;background:linear-gradient(180deg,#f8f4ea,#eef4ee);max-width:760px;margin:0 auto}
+const CSS=`*{box-sizing:border-box}p{margin:6px 0}.pg{direction:rtl;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:#1e2b26;min-height:100vh;padding:12px 12px 92px;background:linear-gradient(180deg,#f8f4ea,#eef4ee);max-width:760px;margin:0 auto}
 .hero{background:linear-gradient(160deg,#0f3d33,#1a6350 65%,#0f3d33);color:#fdf6e9;padding:14px 16px 18px;border-radius:64px 64px 24px 24px;text-align:center;margin-bottom:12px;border:2px solid #b8860b}
 .c{background:#fff;border:1px solid #e6dfcd;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 6px 18px rgba(15,61,51,.08)}
 .i{width:100%;padding:11px 14px;margin:5px 0 10px;border-radius:4px 16px 4px 16px;border:1px solid #c9b98a;font-size:16px;background:#fffaf0;font-family:inherit}
@@ -27,8 +27,8 @@ const CSS=`*{box-sizing:border-box}p{margin:6px 0}body{margin:0}.pg{direction:rt
 .g{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33;border:1px solid #7c5a06;border-radius:16px 4px 16px 4px;box-shadow:0 4px 0 #7c5a06}
 .d{background:linear-gradient(180deg,#a63d40,#7f1d1d);color:#fdf6e9;border:1px solid #5f1212;box-shadow:0 4px 0 #450a0a}
 .nav{position:fixed;bottom:0;right:0;left:0;background:linear-gradient(180deg,#1a6350,#0f3d33);display:flex;justify-content:space-around;padding:8px 4px;z-index:20;border-top:3px solid #b8860b}
-.nb{background:transparent;color:#fdf6e9;border:0;font-size:14px;font-weight:bold;cursor:pointer;padding:7px 8px;border-radius:12px;font-family:inherit}
-.no{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33;border:0;font-size:14px;font-weight:bold;cursor:pointer;padding:7px 8px;border-radius:12px;font-family:inherit}
+.nb,.no{border:0;font-size:14px;font-weight:bold;cursor:pointer;padding:7px 8px;border-radius:12px;font-family:inherit}
+.nb{background:transparent;color:#fdf6e9}.no{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33}
 .badge{display:inline-block;background:#fdf6e9;border:1px solid #c9b98a;border-radius:999px;padding:4px 12px;margin:3px;font-weight:bold;font-size:14px}
 .chip,.chipo{flex:0 0 auto;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
 .chip{background:#fff;color:#0f3d33;border:1px solid #c9b98a}.chipo{background:linear-gradient(180deg,#e8c25e,#b8860b);color:#0f3d33;border:1px solid #7c5a06}
@@ -36,8 +36,8 @@ const CSS=`*{box-sizing:border-box}p{margin:6px 0}body{margin:0}.pg{direction:rt
 .ms{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}.ms::-webkit-scrollbar{display:none}
 @keyframes spin{to{transform:perspective(500px) rotateY(360deg)}}.spin{animation:spin 1.4s ease-in-out 1;cursor:pointer}.logo{cursor:pointer}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.floaty{animation:floaty 3s ease-in-out infinite}`;
-const Row=({l,v})=>(<div className="row"><span style={{color:"#5b6b62",fontWeight:"bold"}}>{l}</span><b>{v||"—"}</b></div>);
-const Grade=({l,v,c})=>(<div style={{textAlign:"center",borderRadius:16,padding:12,background:c}}><div style={{fontSize:28,fontWeight:"bold"}}>{v??"—"}</div><b>{l}</b><div style={{fontSize:12}}>من 10</div></div>);
+const Row=({l,v})=>(<div className="row"><span style={{color:"#5b6b62",fontWeight:"bold"}}>{l}</span><b>{v||"—"}</b></div>),
+Grade=({l,v,c})=>(<div style={{textAlign:"center",borderRadius:16,padding:12,background:c}}><div style={{fontSize:28,fontWeight:"bold"}}>{v??"—"}</div><b>{l}</b><div style={{fontSize:12}}>من 10</div></div>);
 function Cert({s,g,tn,type,reason}){return(<div style={{borderRadius:22,padding:8,marginBottom:10,background:"linear-gradient(135deg,#b8860b,#f6e7bd,#17594a,#b8860b)"}}>
 <div style={{border:"3px double #b8860b",borderRadius:18,padding:16,textAlign:"center",color:"#0f3d33",background:"linear-gradient(160deg,#fffdf4,#fdf6e9,#eef5ee)"}}>
 <div style={{display:"flex",gap:12}}>{[["/12345.PNG","مدرسة النور"],["/26765.PNG","جمعية تنمية المجتمع"]].map(([src,l])=>(
@@ -48,8 +48,7 @@ function Cert({s,g,tn,type,reason}){return(<div style={{borderRadius:22,padding:
 <div style={{display:"inline-block",minWidth:"65%",borderBottom:"3px solid #b8860b"}}><span style={{fontSize:27,fontWeight:"bold",color:"#b8860b"}}>{s.name}</span></div>
 <p>{reason}</p><p style={{fontSize:13}}>{g?`المجموعة: ${g.name} | `:""}حفظ {s.juz} جزء | {rank(s)} | {todayText}</p>
 <div style={{display:"flex",gap:8,marginTop:34}}>{[["المشرف العام",""],["معلم الحلقة",tn||""],["مدير المدرسة",""]].map(([r,n])=>(
-<div key={r} style={{flex:1}}><div style={{height:28,fontWeight:"bold"}}>{n}</div><div style={{borderTop:"2px solid #17594a",fontWeight:"bold"}}>{r}</div></div>))}</div>
-</div></div>)}
+<div key={r} style={{flex:1}}><div style={{height:28,fontWeight:"bold"}}>{n}</div><div style={{borderTop:"2px solid #17594a",fontWeight:"bold"}}>{r}</div></div>))}</div></div></div>)}
 
 export default function Home(){
 const[db,setDb]=useState(EMPTY),[loaded,setLoaded]=useState(false),[session,setSession]=useState(null),[tab,setTab]=useState("home"),[menu,setMenu]=useState("dashboard"),[form,setForm]=useState({}),[msg,setMsg]=useState(""),[dhikr,setDhikr]=useState({}),[mission,setMission]=useState({}),[showPass,setShowPass]=useState({}),[prayer,setPrayer]=useState(null),[spin,setSpin]=useState("");
@@ -69,6 +68,29 @@ if(i>=0){const a=[...d[col]];a[i]={...a[i],...row};return{...d,[col]:a}}
 return{...d,[col]:[...d[col],{id:d[col].length?Math.max(...d[col].map(x=>x.id))+1:1,date:todayText,...match,...row}]}}),
 save=(col,row,m)=>{if(form.editCol===col&&form.editId){upd(col,form.editId,row);setMsg("اتعدل بنجاح ۞")}else{add(col,row);setMsg(m)}setForm(f=>({...f,editCol:"",editId:0}))},
 edit=(col,item,fields)=>{setForm(o=>({...o,editCol:col,editId:item.id,...fields}));setMsg("عدل ودوس حفظ");scrollTo({top:0,behavior:"smooth"})},
+ACT=["attendance","departures","teacherAttendance","recitations","evaluations","answers","messages","homework"],
+resetDashboard=()=>{if(!confirm("تصفير لوحة التحكم؟ الأرقام هتبقى صفر والطلاب والمعلمين والمجموعات هيفضلوا، وتقدر تسترجع"))return;
+setDb(d=>{const arch={},cleared={};ACT.forEach(k=>{arch[k]=d[k];cleared[k]=[]});
+return{...d,...cleared,archive:{at:todayText+" "+nowT(),data:arch},resetLog:[...(d.resetLog||[]),{id:Date.now(),action:"تصفير لوحة التحكم",date:todayText,time:nowT()}]}});
+setMsg("اتصفرت لوحة التحكم، كل حاجة صفر وتبتدي من الأول ۞")},
+restoreDashboard=()=>{if(!db.archive)return setMsg("مفيش تصفير قبل كده");
+if(!confirm("استرجاع آخر تصفير؟"))return;
+setDb(d=>{const merged={};ACT.forEach(k=>{const old=d.archive.data[k]||[],ids=new Set(old.map(x=>x.id));
+merged[k]=[...old,...(d[k]||[]).filter(x=>!ids.has(x.id))]});
+return{...d,...merged,archive:null,resetLog:[...(d.resetLog||[]),{id:Date.now(),action:"استرجاع التصفير",date:todayText,time:nowT()}]}});
+setMsg("رجعت البيانات اللي كانت قبل التصفير ۞")},
+auditDashboard=()=>{let removed=0;setDb(d=>{
+const clean={attendance:dedupe(d.attendance,a=>a.studentId+"|"+a.date),departures:dedupe(d.departures,a=>a.studentId+"|"+a.date),
+teacherAttendance:dedupe(d.teacherAttendance,a=>a.teacherId+"|"+a.date),recitations:dedupe(d.recitations,a=>a.studentId+"|"+a.date),
+evaluations:dedupe(d.evaluations,a=>a.studentId+"|"+a.date),answers:dedupe(d.answers,a=>a.studentId+"|"+a.questionId),
+eventSignups:dedupe(d.eventSignups,a=>a.eventId+"|"+a.studentId),homework:d.homework,messages:d.messages};
+Object.keys(clean).forEach(k=>removed+=d[k].length-clean[k].length);
+["attendance","recitations","departures"].forEach(k=>clean[k]=clean[k].map(a=>({...a,groupId:d.students.find(s=>s.id===a.studentId)?.groupId??a.groupId})));
+const sIds=new Set(d.students.map(s=>s.id)),tIds=new Set(d.teachers.map(t=>t.id));
+["attendance","departures","recitations","evaluations","answers","homework"].forEach(k=>{const b=clean[k].length;clean[k]=clean[k].filter(x=>sIds.has(x.studentId));removed+=b-clean[k].length});
+const b=clean.teacherAttendance.length;clean.teacherAttendance=clean.teacherAttendance.filter(x=>tIds.has(x.teacherId));removed+=b-clean.teacherAttendance.length;
+return{...d,...clean,resetLog:[...(d.resetLog||[]),{id:Date.now(),action:`تدقيق وتصحيح البيانات 100%، اتشال ${removed} سجل مكرر أو غلط`,date:todayText,time:nowT()}]}});
+setMsg("اتدققت البيانات واتصححت 100% ۞")},
 approved=db.students.filter(s=>s.status==="approved"),pending=db.students.filter(s=>s.status==="pending"),
 gOf=id=>db.groups.find(g=>g.id===id),tOf=id=>db.teachers.find(t=>t.id===id),sOf=id=>db.students.find(s=>s.id===id),
 me=session?.type==="student"?sOf(session.id):null,myT=session?.type==="teacher"?tOf(session.id):null,isAdmin=session?.type==="admin",
@@ -114,8 +136,7 @@ tFields=(p,t)=>(<div><select className="i" value={form[p+"Gender"]??t?.gender??"
 <input className="i" placeholder="الرقم القومي" value={form[p+"NationalId"]??t?.nationalId??""} onChange={e=>set(p+"NationalId",e.target.value.replace(/\D/g,"").slice(0,14))}/>
 <select className="i" value={form[p+"Certified"]??t?.certified??"غير مجاز"} onChange={e=>set(p+"Certified",e.target.value)}><option>مجاز</option><option>غير مجاز</option></select>
 <input className="i" placeholder="بيانات الإجازة" value={form[p+"Ijaza"]??t?.ijaza??""} onChange={e=>set(p+"Ijaza",e.target.value)}/></div>),
-tData=(p,t)=>({gender:form[p+"Gender"]??t?.gender??"ذكر",residence:form[p+"Residence"]??t?.residence??"",qualification:form[p+"Qualification"]??t?.qualification??"",otherJob:form[p+"OtherJob"]??t?.otherJob??"",nationalId:form[p+"NationalId"]??t?.nationalId??"",certified:form[p+"Certified"]??t?.certified??"غير مجاز",ijaza:form[p+"Ijaza"]??t?.ijaza??""}),
-orgOf=(k,o)=>form[k]==="جهة أخرى"?(form[o]||"جهة أخرى"):(form[k]||"مدرسة النور");
+tData=(p,t)=>({gender:form[p+"Gender"]??t?.gender??"ذكر",residence:form[p+"Residence"]??t?.residence??"",qualification:form[p+"Qualification"]??t?.qualification??"",otherJob:form[p+"OtherJob"]??t?.otherJob??"",nationalId:form[p+"NationalId"]??t?.nationalId??"",certified:form[p+"Certified"]??t?.certified??"غير مجاز",ijaza:form[p+"Ijaza"]??t?.ijaza??""});
 function Crud({col,head,fields,can=true,extra}){const list=db[col].slice().reverse();
 return(<div><h2>{head}</h2>{pdfBtn(head,fields.map(f=>f[1]).concat("تظهر لحد"),list.map(x=>fields.map(f=>x[f[0]]).concat(x.expiresAt||"على طول")))}
 {can&&<div className="c"><h3>{form.editCol===col?"قسم التعديل":"إضافة"}</h3>
@@ -180,10 +201,9 @@ if(!session)return(<main className="pg">{header}
 {db.groups.length>0&&gSel("groupId")}{pass("password","اعمل كلمة مرور")}
 <button className="g" style={{width:"100%",padding:13}} onClick={register}>إرسال طلب الانضمام</button></div></main>);
 if(me){const g=gOf(me.groupId),hw=db.homework.filter(h=>h.studentId===me.id).at(-1),
-grades=db.evaluations.filter(e=>e.studentId===me.id),lg=grades.at(-1),
-pts=db.answers.filter(a=>a.studentId===me.id).reduce((n,a)=>n+a.points,0),
-present=db.attendance.filter(a=>a.studentId===me.id&&a.status==="حاضر").length,
-place=[...approved].sort((a,b)=>b.juz-a.juz).findIndex(s=>s.id===me.id)+1,
+grades=dedupe(db.evaluations,e=>e.studentId+"|"+e.date).filter(e=>e.studentId===me.id),lg=grades.at(-1),
+pts=dedupe(db.answers,a=>a.studentId+"|"+a.questionId).filter(a=>a.studentId===me.id).reduce((n,a)=>n+a.points,0),
+present=reg(me,db).present,place=[...approved].sort((a,b)=>b.juz-a.juz).findIndex(s=>s.id===me.id)+1,
 nextIn=g?.days.length?Math.min(...g.days.map(d=>(d-today.getDay()+7)%7)):null,
 nextDate=nextIn===null?null:new Date(today.getFullYear(),today.getMonth(),today.getDate()+nextIn),
 missions=[["listen","اسمع وردك وردد ورا الشيخ"],["memorize",hw?`احفظ: ${hw.memorization}`:"احفظ 5 آيات"],["review",hw?`راجع: ${hw.review}`:"راجع آخر سورة"],["adhkar","قول أذكارك"],["quiz","حل المسابقة لو موجودة"]],
@@ -247,7 +267,10 @@ isSessionDay=!!sg&&sg.days.includes(sDate.getDay()),
 gDates=sg?Array.from({length:21},(_,i)=>new Date(today.getFullYear(),today.getMonth(),today.getDate()-7+i)).filter(d=>sg.days.includes(d.getDay())):[],
 certS=sOf(+form.certStudent||vStudents[0]?.id||0),certG=certS?gOf(certS.groupId):null,
 certType=form.certType||"شهادة تكريم",certReason=form.certReason||(certS?`لتميزه في حفظ القرآن الكريم، وقد أتم حفظ ${certS.juz} جزء، سائلين الله أن يجعله من أهل القرآن وخاصته`:""),
-targetGroup=name=>db.groups.find(g=>g.name===name);
+targetGroup=name=>db.groups.find(g=>g.name===name),
+attU=dedupe(db.attendance,a=>a.studentId+"|"+a.date),recU=dedupe(db.recitations,a=>a.studentId+"|"+a.date),
+evalU=dedupe(db.evaluations,a=>a.studentId+"|"+a.date),tAttU=dedupe(db.teacherAttendance,a=>a.teacherId+"|"+a.date),
+depU=dedupe(db.departures,a=>a.studentId+"|"+a.date),ansU=dedupe(db.answers,a=>a.studentId+"|"+a.questionId);
 return(<main className="pg">{header}{tab==="home"&&<>
 <div className="c" style={{padding:"12px 10px",background:"linear-gradient(160deg,#0f3d33,#1a6350)",border:"1px solid #b8860b"}}>
 <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
@@ -259,28 +282,42 @@ return(<main className="pg">{header}{tab==="home"&&<>
 <div className="ms">{tiles.map(([k,l])=>(<button key={k} className={menu===k?"chipo":"chip"} onClick={()=>{setMenu(k);setForm(f=>({...f,editCol:"",editId:0}))}}>{l}</button>))}</div></div>
 
 {menu==="dashboard"&&(()=>{const days14=Array.from({length:14},(_,i)=>new Date(today.getFullYear(),today.getMonth(),today.getDate()-13+i)),
-series=days14.map(d=>{const t=dText(d);return{label:`${d.getDate()}/${d.getMonth()+1}`,total:db.attendance.filter(a=>a.date===t).length+db.recitations.filter(r=>r.date===t).length+db.evaluations.filter(e=>e.date===t).length+db.answers.filter(a=>a.date===t).length+db.messages.filter(m=>m.date===t).length}}),
+series=days14.map(d=>{const t=dText(d);return{label:`${d.getDate()}/${d.getMonth()+1}`,total:attU.filter(a=>a.date===t).length+recU.filter(r=>r.date===t).length+evalU.filter(e=>e.date===t).length+ansU.filter(a=>a.date===t).length+db.messages.filter(m=>m.date===t).length}}),
 maxY=Math.max(5,...series.map(x=>x.total)),pts=series.map((x,i)=>`${20+i*300/13},${150-x.total/maxY*125}`).join(" "),
-activeS=new Set([...db.attendance.map(a=>a.studentId),...db.answers.map(a=>a.studentId)]).size,
-activeT=new Set(db.teacherAttendance.map(a=>a.teacherId)).size,
+activeS=new Set([...attU.map(a=>a.studentId),...ansU.map(a=>a.studentId)]).size,
+activeT=new Set(tAttU.map(a=>a.teacherId)).size,
 sRate=approved.length?Math.round(activeS/approved.length*100):0,tRate=db.teachers.length?Math.round(activeT/db.teachers.length*100):0,
-gStats=(isAdmin?db.groups:vGroups).map(g=>{const ss=approved.filter(s=>s.groupId===g.id),ids=ss.map(s=>s.id),att=db.attendance.filter(a=>a.groupId===g.id),
+gStats=(isAdmin?db.groups:vGroups).map(g=>{const ss=approved.filter(s=>s.groupId===g.id),ids=ss.map(s=>s.id),att=attU.filter(a=>ids.includes(a.studentId)),
 present=att.filter(a=>a.status==="حاضر").length,absent=att.filter(a=>a.status==="غائب").length,excused=att.filter(a=>a.status==="معتذر").length,
-rec=db.recitations.filter(r=>r.groupId===g.id).length,gr=db.evaluations.filter(e=>ids.includes(e.studentId)),
+rec=recU.filter(r=>ids.includes(r.studentId)).length,gr=evalU.filter(e=>ids.includes(e.studentId)),
 avg=gr.length?Math.round(gr.reduce((n,e)=>n+e.memorization+e.review,0)/(gr.length*2)*10)/10:0,
-qp=db.answers.filter(a=>ids.includes(a.studentId)).reduce((n,a)=>n+a.points,0),
+qp=ansU.filter(a=>ids.includes(a.studentId)).reduce((n,a)=>n+a.points,0),
 hw=db.homework.filter(h=>ids.includes(h.studentId)).length,bd=db.board.filter(b=>b.groupId===g.id).length,vc=db.voiceNotes.filter(v=>v.groupId===g.id).length;
 return{g,n:ss.length,present,absent,excused,rec,avg,qp,hw,bd,vc,score:present*2+rec*3+hw*2+bd*2+vc*2+qp+Math.round(avg*5)-absent*2,rate:ss.length?Math.min(100,Math.round((present+rec+hw)/(ss.length*6)*100)):0}}).sort((a,b)=>b.score-a.score),
-stStats=vStudents.map(s=>({s,...reg(s,db),points:db.answers.filter(a=>a.studentId===s.id).reduce((n,a)=>n+a.points,0)})),
+stStats=vStudents.map(s=>({s,...reg(s,db),points:ansU.filter(a=>a.studentId===s.id).reduce((n,a)=>n+a.points,0)})),
 mostP=[...stStats].sort((a,b)=>b.present-a.present).slice(0,5),mostA=[...stStats].sort((a,b)=>b.absent-a.absent).filter(x=>x.absent).slice(0,5),
 mostE=[...stStats].sort((a,b)=>b.excused-a.excused).filter(x=>x.excused).slice(0,5),
 diligent=[...stStats].sort((a,b)=>(b.s.juz*3+b.present+b.points)-(a.s.juz*3+a.present+a.points)).slice(0,5),
 bar=(l,v,c)=>(<div style={{margin:"8px 0"}}><div style={{display:"flex",justifyContent:"space-between",fontWeight:"bold"}}><span>{l}</span><span>{v}٪</span></div>
-<div style={{background:"#eee5cf",borderRadius:999,height:16,overflow:"hidden"}}><div style={{width:v+"%",height:"100%",background:c}}/></div></div>);
-return(<><h2>❖ لوحة تحكم {isAdmin?"المدير":"المعلم"} التفاعلية</h2>
+<div style={{background:"#eee5cf",borderRadius:999,height:16,overflow:"hidden"}}><div style={{width:v+"%",height:"100%",background:c}}/></div></div>),
+allDays=[...new Set([...attU.map(a=>a.date),...recU.map(r=>r.date),...evalU.map(e=>e.date),...tAttU.map(a=>a.date)])].slice(-14).reverse();
+return(<><h2>❖ لوحة تحكم {isAdmin?"المدير":"المعلم"} التفاعلية، بيانات صحيحة 100%</h2>
+{isAdmin&&<div className="c" style={{border:"2px solid #b8860b",background:"#fdf6e9"}}>
+<h3>⚙ تصفير واسترجاع وتدقيق لوحة التحكم</h3>
+<p style={{fontSize:14}}>التصفير بيخلي الحضور والغياب والأعذار والتسميع والدرجات والنقط والرسائل والواجب صفر وبيحتفظ بنسخة للاسترجاع. الطلاب والمعلمين والمجموعات مش هيتمسوا.</p>
+<button className="d" style={{padding:12}} onClick={resetDashboard}>تصفير لوحة التحكم</button>
+<button className="g" style={{padding:12}} disabled={!db.archive} onClick={restoreDashboard}>{db.archive?`استرجاع آخر تصفير (${db.archive.at})`:"مفيش حاجة للاسترجاع"}</button>
+<button className="b" style={{padding:12}} onClick={auditDashboard}>تدقيق وتصحيح البيانات 100%</button>
+{(db.resetLog||[]).slice().reverse().slice(0,5).map(x=>(<p key={x.id} style={{fontSize:14}}>◷ {x.action} | {x.date} {x.time}</p>))}</div>}
+<div className="c"><h3>◷ متابعة يوم بيوم، اللي اتسجل فعلاً</h3>
+{allDays.map(day=>{const att=attU.filter(a=>a.date===day);return(<div key={day} style={{borderBottom:"1px solid #eee5cf",padding:"8px 0"}}>
+<p><b>{day}</b></p><p style={{fontSize:14}}>حاضر {att.filter(a=>a.status==="حاضر").length} | غائب {att.filter(a=>a.status==="غائب").length} | معتذر {att.filter(a=>a.status==="معتذر").length} | انصراف {depU.filter(x=>x.date===day).length} | تسميع {recU.filter(x=>x.date===day).length} | درجات {evalU.filter(x=>x.date===day).length} | حضور معلمين {tAttU.filter(x=>x.date===day&&x.status==="حاضر").length} | رسائل {db.messages.filter(x=>x.date===day).length} | إجابات {ansU.filter(x=>x.date===day).length}</p></div>)})}
+{!attU.length&&!recU.length&&<p>لسه مفيش حاجة اتسجلت، كل الأرقام صفر</p>}
+{pdfBtn("متابعة يوم بيوم",["اليوم","حاضر","غائب","معتذر","انصراف","تسميع","درجات"],allDays.map(day=>{const att=attU.filter(a=>a.date===day);
+return[day,att.filter(a=>a.status==="حاضر").length,att.filter(a=>a.status==="غائب").length,att.filter(a=>a.status==="معتذر").length,depU.filter(x=>x.date===day).length,recU.filter(x=>x.date===day).length,evalU.filter(x=>x.date===day).length]}))}</div>
 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
-{[["☰",vStudents.length,"الطلاب",pending.length?`${pending.length} طلب`:"لا طلبات"],["✓",db.attendance.filter(a=>a.date===todayText&&a.status==="حاضر").length,"حاضرون اليوم",`غائب ${db.attendance.filter(a=>a.date===todayText&&a.status==="غائب").length}`],
-["۞",db.recitations.filter(r=>r.date===todayText).length,"تسميعات اليوم",`الإجمالي ${db.recitations.length}`],["✦",Math.round((sRate+tRate)/2)+"٪","نسبة التفاعل",`${series.reduce((n,x)=>n+x.total,0)} حركة / 14 يوم`]].map(([i,v,l,n])=>(
+{[["☰",vStudents.length,"الطلاب",pending.length?`${pending.length} طلب`:"لا طلبات"],["✓",attU.filter(a=>a.date===todayText&&a.status==="حاضر").length,"حاضرون اليوم",`غائب ${attU.filter(a=>a.date===todayText&&a.status==="غائب").length}`],
+["۞",recU.filter(r=>r.date===todayText).length,"تسميعات اليوم",`الإجمالي ${recU.length}`],["✦",Math.round((sRate+tRate)/2)+"٪","نسبة التفاعل",`${series.reduce((n,x)=>n+x.total,0)} حركة / 14 يوم`]].map(([i,v,l,n])=>(
 <div key={l} className="c" style={{marginBottom:0,textAlign:"center"}}><div>{i}</div><div style={{fontSize:30,fontWeight:"bold"}}>{v}</div><b>{l}</b><div style={{fontSize:12}}>{n}</div></div>))}</div>
 <div className="c"><h3>◷ مؤشر التفاعل آخر 14 يوم</h3><p style={{fontSize:13}}>السيني: الأيام | الصادي: الحركات</p>
 <svg viewBox="0 0 340 185" style={{width:"100%",background:"#fffdf7",border:"1px solid #e6dfcd",borderRadius:16}}>
@@ -314,7 +351,7 @@ return(<><h2>❖ لوحة تحكم {isAdmin?"المدير":"المعلم"} ال�
 <button className="g" onClick={()=>{setMenu("certificates");set("certStudent",x.s.id)}}>شهادة تكريم</button></div>))}
 {pdfBtn("أفضل الطلاب",["الترتيب","الاسم","المجموعة","الأجزاء","الحضور","الغياب","الأعذار","النقط"],diligent.map((x,i)=>[i+1,x.s.name,gOf(x.s.groupId)?.name,x.s.juz,x.present,x.absent,x.excused,x.points]))}</div>
 {isAdmin&&<div className="c"><h3>✦ تفاعل المعلمين</h3>
-{db.teachers.map(t=>{const r=db.teacherAttendance.filter(a=>a.teacherId===t.id),gs=db.groups.filter(g=>g.teacherId===t.id);
+{db.teachers.map(t=>{const r=tAttU.filter(a=>a.teacherId===t.id),gs=db.groups.filter(g=>g.teacherId===t.id);
 return(<p key={t.id}><b>{title(t)}</b> | حاضر {r.filter(a=>a.status==="حاضر").length} | غائب {r.filter(a=>a.status==="غائب").length} | إجازة {r.filter(a=>a.status==="إجازة").length} | سبورة {db.board.filter(b=>gs.some(g=>g.id===b.groupId)).length} | ريكورد {db.voiceNotes.filter(v=>gs.some(g=>g.id===v.groupId)).length}</p>)})}</div>}
 {visitsCard(null)}{eventsCard(null)}{docsCard(null)}</>)})()}
 
@@ -328,7 +365,7 @@ vStudents.map(s=>{const g=gOf(s.groupId),r=reg(s,db);return[s.name,s.age,g?.name
 <button className="b" style={{width:"100%",padding:12}} onClick={()=>addStudent("db")}>إضافة الطالب</button></div>
 {inp("dbSearch","ابحث بالطالب أو المجموعة أو المعلم")}
 {vStudents.filter(s=>{const g=gOf(s.groupId),q=form.dbSearch||"";return!q||s.name.includes(q)||(g?.name||"").includes(q)||(tOf(g?.teacherId)?.name||"").includes(q)}).map(s=>{
-const g=gOf(s.groupId),r=reg(s,db),deps=db.departures.filter(d=>d.studentId===s.id),gr=db.evaluations.filter(e=>e.studentId===s.id).slice().reverse(),last=gr[0];
+const g=gOf(s.groupId),r=reg(s,db),deps=depU.filter(d=>d.studentId===s.id),gr=evalU.filter(e=>e.studentId===s.id).slice().reverse(),last=gr[0];
 return(<div key={s.id} className="c">
 <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap"}}><h3>{s.name}</h3><span className="badge">{rank(s)}</span><span className="badge">{r.regular?"منتظم ۞":"غير منتظم"}</span></div>
 <Row l="العمر" v={`${s.age||"—"} سنة`}/><Row l="المجموعة" v={g?.name}/><Row l="المعلم" v={title(tOf(g?.teacherId))}/>
@@ -358,7 +395,7 @@ set("editStudent",0);setMsg(`اتعدلت بيانات ${s.name} بس ۞`)}}>ح�
 {isAdmin&&menu==="teacherDb"&&(<div><h2>▣ قاعدة بيانات المعلمين</h2>
 <p style={{fontSize:14}}>للمدير بس: إضافة وقسم تعديل وحذف</p>
 {pdfBtn("قاعدة بيانات المعلمين",["الاسم","التليفون","السكن","المؤهل","شغلانة تانية","الإجازة","المجموعات","الطلاب","حضور","غياب","إجازات"],
-db.teachers.map(t=>{const gs=db.groups.filter(g=>g.teacherId===t.id),r=db.teacherAttendance.filter(a=>a.teacherId===t.id);
+db.teachers.map(t=>{const gs=db.groups.filter(g=>g.teacherId===t.id),r=tAttU.filter(a=>a.teacherId===t.id);
 return[title(t),t.phone,t.residence,t.qualification,t.otherJob,t.certified==="مجاز"?t.ijaza||"مجاز":"غير مجاز",gs.map(g=>g.name).join("، "),approved.filter(s=>gs.some(g=>g.id===s.groupId)).length,r.filter(a=>a.status==="حاضر").length,r.filter(a=>a.status==="غائب").length,r.filter(a=>a.status==="إجازة").length]}))}
 <div className="c"><h3>➕ إضافة معلم</h3>{inp("tName","اسم المعلم")}{inp("tPhone","رقم التليفون","tel")}
 <select className="i" value={form.tGender||"ذكر"} onChange={e=>set("tGender",e.target.value)}><option>ذكر</option><option>أنثى</option></select>
@@ -367,7 +404,7 @@ return[title(t),t.phone,t.residence,t.qualification,t.otherJob,t.certified==="م
 add("teachers",{name:norm(form.tName),phone:form.tPhone||"",password:form.tPassword||"1234",gender:form.tGender||"ذكر",certified:"غير مجاز",residence:"",qualification:"",otherJob:"",nationalId:"",ijaza:""});set("tName","");setMsg("اتضاف المعلم ۞")}}>إضافة المعلم</button></div>
 {inp("tSearch","ابحث باسم المعلم")}
 {db.teachers.filter(t=>!form.tSearch||t.name.includes(form.tSearch)).map(t=>{
-const gs=db.groups.filter(g=>g.teacherId===t.id),r=db.teacherAttendance.filter(a=>a.teacherId===t.id),deps=r.filter(a=>a.departureTime);
+const gs=db.groups.filter(g=>g.teacherId===t.id),r=tAttU.filter(a=>a.teacherId===t.id),deps=r.filter(a=>a.departureTime);
 return(<div key={t.id} className="c">
 <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap"}}><h3>{title(t)}</h3><span className="badge">{t.certified||"غير مجاز"}</span></div>
 <Row l="التليفون" v={t.phone}/><Row l="السكن" v={t.residence}/><Row l="المؤهل" v={t.qualification}/>
@@ -407,7 +444,7 @@ set("editTeacher",0);setMsg(`اتعدلت بيانات ${title(t)} بس ۞`)}}>�
 <h4>حضوري وانصرافي، مرة واحدة في اليوم</h4>
 <button className="b" onClick={()=>{upsert("teacherAttendance",{teacherId:myT.id,date:todayText},{status:"حاضر",arrivalTime:nowT()});setMsg("اتسجل حضورك ۞")}}>تسجيل حضور</button>
 <button className="g" onClick={()=>{upsert("teacherAttendance",{teacherId:myT.id,date:todayText},{status:"حاضر",departureTime:nowT()});setMsg("اتسجل انصرافك ۞")}}>تسجيل انصراف</button>
-{db.teacherAttendance.filter(a=>a.teacherId===myT.id).slice().reverse().slice(0,7).map(a=>(<p key={a.id} style={{fontSize:14}}>{a.date} | {a.status} {a.arrivalTime} {a.departureTime}</p>))}</div>)}
+{tAttU.filter(a=>a.teacherId===myT.id).slice().reverse().slice(0,7).map(a=>(<p key={a.id} style={{fontSize:14}}>{a.date} | {a.status} {a.arrivalTime} {a.departureTime}</p>))}</div>)}
 
 {menu==="visits"&&<Crud col="visits" head="◷ مواعيد الزيارات" can={isAdmin}
 fields={[["title","العنوان"],["organizer","الجهة","text",["مدرسة النور","رعاية الحفظة","جهة أخرى"]],["visitor","الزائر"],["visitDate","اليوم والتاريخ"],["visitTime","الساعة"],["place","المكان"],["purpose","الهدف"],["target","لمين","text",["الكل","المعلمين",...db.groups.map(g=>g.name)]]]}
@@ -424,11 +461,11 @@ extra={row=>({groupId:targetGroup(row.target)?.id||0,target:targetGroup(row.targ
 {sg&&<div><label style={{margin:6}}><input type="checkbox" checked={sg.hasAhkam!==false} onChange={e=>upd("groups",sg.id,{hasAhkam:e.target.checked})}/> أحكام</label>
 <label style={{margin:6}}><input type="checkbox" checked={sg.hasTarbawi!==false} onChange={e=>upd("groups",sg.id,{hasTarbawi:e.target.checked})}/> تربوي</label></div>}
 {pdfBtn(`حضور ${sg?.name||""} ${sDateText}`,["الطالب","الحضور","السورة","التقدير","حفظ","مراجعة","تربوية","أحكام"],
-sStudents.map(s=>{const a=db.attendance.find(x=>x.studentId===s.id&&x.date===sDateText),r=db.recitations.find(x=>x.studentId===s.id&&x.date===sDateText),g=db.evaluations.find(x=>x.studentId===s.id&&x.date===sDateText);
+sStudents.map(s=>{const a=attU.find(x=>x.studentId===s.id&&x.date===sDateText),r=recU.find(x=>x.studentId===s.id&&x.date===sDateText),g=evalU.find(x=>x.studentId===s.id&&x.date===sDateText);
 return[s.name,a?.status,r?.surah,r?.grade,g?.memorization,g?.review,g?.behavior,g?.ahkam]}))}
-{sStudents.map(s=>{const a=db.attendance.find(x=>x.studentId===s.id&&x.date===sDateText),
-dep=db.departures.find(x=>x.studentId===s.id&&x.date===sDateText),
-gr=db.evaluations.find(x=>x.studentId===s.id&&x.date===sDateText);
+{sStudents.map(s=>{const a=attU.find(x=>x.studentId===s.id&&x.date===sDateText),
+dep=depU.find(x=>x.studentId===s.id&&x.date===sDateText),
+gr=evalU.find(x=>x.studentId===s.id&&x.date===sDateText);
 return(<div key={s.id} style={{border:"1px solid #e3ddcf",borderRadius:16,padding:13,marginTop:12}}>
 <b style={{fontSize:18}}>{s.name}</b> <span style={{fontSize:13}}>{s.age} سنة | {rank(s)} | {s.juz} جزء</span>
 {a&&<span className="badge">{a.status}</span>}{dep&&<span className="badge">انصرف {dep.time}</span>}
@@ -517,12 +554,12 @@ extra={row=>({groupId:targetGroup(row.target)?.id||0,target:targetGroup(row.targ
 {db.messages.slice().reverse().map(m=>(<p key={m.id}><b>{m.sender==="student"?sOf(m.studentId)?.name:"المعلم"}:</b> {m.body}
 <button className="d" onClick={()=>del("messages",m.id)}>حذف</button></p>))}</div>)}
 
-{isAdmin&&menu==="documents"&&(<div className="c"><h3>▣ مستندات</h3>
+{isAdmin&&menu==="documents"&&(<div className="c"><h3>▣ مستندات الأحكام والتربوي</h3>
 {inp("docTitle","العنوان")}{sel("docKind",["أحكام","تربوي"])}
 <input className="i" type="file" onChange={e=>{const f=e.target.files?.[0];if(!f)return;
-if(f.size>3*1024*1024)return setMsg("الملف كبير");
-const r=new FileReader();r.onload=()=>add("documents",{title:form.docTitle||f.name,kind:form.docKind||"أحكام",fileName:f.name,dataUrl:r.result});r.readAsDataURL(f)}}/>
-{db.documents.map(d=>(<p key={d.id}><b>{d.kind}: {d.title}</b> <a href={d.dataUrl} download={d.fileName}>تنزيل</a>
+if(f.size>3*1024*1024)return setMsg("الملف كبير، آخره 3 ميجا");
+const r=new FileReader();r.onload=()=>{add("documents",{title:form.docTitle||f.name,kind:form.docKind||"أحكام",fileName:f.name,dataUrl:r.result});setMsg("اترفع المستند ۞")};r.readAsDataURL(f)}}/>
+{db.documents.map(d=>(<p key={d.id}><b>{d.kind}: {d.title}</b> ({d.date}) <a href={d.dataUrl} download={d.fileName}>فتح / تنزيل</a>
 <button className="d" onClick={()=>del("documents",d.id)}>حذف</button></p>))}</div>)}
 
 {isAdmin&&menu==="manage"&&(<>
@@ -531,22 +568,25 @@ const r=new FileReader();r.onload=()=>add("documents",{title:form.docTitle||f.na
 <label key={k} style={{display:"block",padding:8,fontWeight:"bold"}}>
 <input type="checkbox" checked={db.permissions?.[k]!==false}
 onChange={e=>setDb(d=>({...d,permissions:{...d.permissions,[k]:e.target.checked}}))}/> {l}</label>))}</div>
-<div className="c"><h3>☰ المجموعات</h3>{inp("groupName","اسم المجموعة")}
+<div className="c"><h3>☰ المجموعات، إضافة وقسم تعديل وحذف</h3>{inp("groupName","اسم المجموعة")}
 <select className="i" value={form.groupTeacher||db.teachers[0]?.id||""} onChange={e=>set("groupTeacher",+e.target.value)}>
-{db.teachers.map(t=>(<option key={t.id} value={t.id}>{title(t)}</option>))}</select>{inp("groupTime","الميعاد")}
+{db.teachers.map(t=>(<option key={t.id} value={t.id}>{title(t)}</option>))}</select>
+{inp("groupTime","الميعاد")}
 <div>{DAYS.map((d,i)=>(<label key={d} style={{margin:6,display:"inline-block"}}>
 <input type="checkbox" checked={(form.groupDays||[]).includes(i)}
 onChange={e=>set("groupDays",e.target.checked?[...(form.groupDays||[]),i]:(form.groupDays||[]).filter(x=>x!==i))}/> {d}</label>))}</div>
-<button className="g" style={{width:"100%"}} onClick={()=>{
+<button className="g" style={{width:"100%",padding:12}} onClick={()=>{
 if(!form.groupName||!(form.groupDays||[]).length)return setMsg("اكتب الاسم واختر الأيام");
-save("groups",{name:form.groupName,teacherId:+form.groupTeacher||db.teachers[0]?.id||0,time:form.groupTime||"",days:form.groupDays,hasAhkam:true,hasTarbawi:true},"اتضافت المجموعة ۞")}}>حفظ المجموعة</button>
-{db.groups.map(g=>(<p key={g.id}><b>{g.name}</b> | {title(tOf(g.teacherId))} | {g.days.map(d=>DAYS[d]).join(" و")} {g.time}
+save("groups",{name:form.groupName,teacherId:+form.groupTeacher||db.teachers[0]?.id||0,time:form.groupTime||"",days:form.groupDays,hasAhkam:true,hasTarbawi:true},"اتضافت المجموعة ۞")}}>
+{form.editCol==="groups"?"حفظ تعديل المجموعة":"إضافة المجموعة"}</button>
+{db.groups.map(g=>(<p key={g.id}><b>{g.name}</b> | {title(tOf(g.teacherId))} | {g.days.map(d=>DAYS[d]).join(" و")} {g.time} | {approved.filter(s=>s.groupId===g.id).length} طالب
 <button className="g" onClick={()=>edit("groups",g,{groupName:g.name,groupTeacher:g.teacherId,groupTime:g.time,groupDays:g.days})}>تعديل</button>
 <button className="d" onClick={()=>confirm(`حذف ${g.name}؟`)&&del("groups",g.id)}>حذف</button></p>))}</div></>)}
 
 {isAdmin&&menu==="meet"&&(<div className="c"><h3>▣ أونلاين وكلمة سر المدير</h3>
 {inp("meetInput","لينك الحلقة الأونلاين")}
 <button className="b" onClick={()=>{setDb(d=>({...d,meetLink:form.meetInput||""}));setMsg("اتحفظ اللينك ۞")}}>حفظ اللينك</button>
+{db.meetLink&&<p><a href={db.meetLink} target="_blank" rel="noreferrer">{db.meetLink}</a></p>}
 {pass("newAdminPass","كلمة سر مدير جديدة")}
 <button className="g" onClick={()=>{if((form.newAdminPass||"").length<4)return setMsg("4 حروف على الأقل");
 setDb(d=>({...d,adminPassword:form.newAdminPass}));setMsg("اتغيرت كلمة السر ۞")}}>تغيير كلمة السر</button></div>)}
@@ -554,6 +594,7 @@ setDb(d=>({...d,adminPassword:form.newAdminPass}));setMsg("اتغيرت كلمة
 {tab==="messages"&&<div className="c"><h2>✉ الرسائل</h2>
 {db.messages.slice().reverse().map(m=>(<p key={m.id}><b>{m.sender==="student"?sOf(m.studentId)?.name:"المعلم"}:</b> {m.body}</p>))}</div>}
 {tab==="mushaf"&&mushaf}{tab==="adhkar"&&adhkar}
-{tab==="more"&&<div className="c"><h2>❖ المزيد</h2><button className="d" onClick={()=>setSession(null)}>خروج</button></div>}
+{tab==="more"&&<div className="c"><h2>❖ المزيد</h2>{QUOTES.map(t=><p key={t}>{t}</p>)}
+<button className="d" onClick={()=>setSession(null)}>خروج</button></div>}
 {nav}</main>);
 }
