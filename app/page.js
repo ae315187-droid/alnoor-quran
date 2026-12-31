@@ -215,8 +215,8 @@ if(extra)Object.assign(row,extra(row));save(col,row,"اتحفظ ۞")}}>حفظ</b
 {!list.length&&<div className="c">لسه مفيش حاجة</div>}</div>)}
 if(!loaded)return<main className="pg"><style>{CSS}</style>جاري التحميل... ۞</main>;
 const header=(<><style>{CSS}</style><div className="hero">
-<div style={{display:"flex",gap:10}}>{[["/12345.PNG","مدرسة النور"],["/26765.PNG","جمعية تنمية المجتمع"]].map(([src,l])=>(
-<div key={src} style={{textAlign:"center"}}><img className={spin===src?"spin":"logo"} src={src} alt={l} width="56" height="56"
+<div style={{display:"flex",gap:18,justifyContent:"center"}}>{[["/12345.PNG","مدرسة النور"],["/26765.PNG","جمعية تنمية المجتمع"]].map(([src,l])=>(
+<div key={src} style={{textAlign:"center"}}><img className={spin===src?"spin":"logo"} src={src} alt={l} width="78" height="78"
 onClick={()=>{setSpin("");setTimeout(()=>setSpin(src),30)}} style={{borderRadius:"50%",border:"2px solid #b8860b",background:"#fff",objectFit:"cover"}}
 onError={e=>e.currentTarget.style.display="none"}/><p style={{fontSize:10,margin:0,color:"#f6e7bd"}}>{l}</p></div>))}</div>
 <p style={{color:"#e8c25e",letterSpacing:4}}>۞ ❖ ۞</p><h1 style={{color:"#f6e7bd",fontSize:22}}>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1>
