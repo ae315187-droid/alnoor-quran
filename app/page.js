@@ -32,7 +32,7 @@ if(k==="date"){const isoD=arToISO(v);if(isoD&&cols.includes("session_date"))o.se
 if(cols.includes("log_date"))o.log_date=v;if(cols.includes("cert_date"))o.cert_date=v;return}
 const col=k==="password"?"password_hash":snake(k);
 if(!cols.includes(col))return;
-o[col]=v===""&&col.endsWith("_at")?null:(col.endsWith("_id")&&!v?null:v)});return o}
+o[col]=v===""?null:(["age","juz","score","points","rating"].includes(col)?Number(v)||null:(col.endsWith("_id")?Number(v)||null:v))});return o}
 function fromRow(r){const o={};Object.entries(r).forEach(([k,v])=>{
 if(["created_at","updated_at","session_date"].includes(k))return;
 o[k==="password_hash"?"password":camel(k)]=v??""});
