@@ -224,7 +224,6 @@ onError={e=>e.currentTarget.style.display="none"}/><p style={{fontSize:10,margin
 <p>﴿خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ﴾</p><p style={{fontWeight:"bold"}}>◷ {todayText}</p></div>
 {prayer&&<div className="c" style={{textAlign:"center",padding:16}}>
 <h3 style={{color:"#0b3d2e"}}>۞ مواقيت الصلاة | محافظة المنيا ۞</h3>
-if(!session)return(<main className="pg">{header}
 <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
 {[["الفجر","Fajr","☾"],["الشروق","Sunrise","☀"],["الظهر","Dhuhr","☀"],["العصر","Asr","◐"],["المغرب","Maghrib","☾"],["العشاء","Isha","✦"]].map(([ar,en,ic])=>(
 <div key={en} style={{background:"linear-gradient(180deg,#0b3d2e,#14532d)",border:"1.5px solid #b8860b",borderRadius:18,padding:"10px 4px",color:"#fdf6e9"}}>
@@ -254,6 +253,7 @@ return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,paddi
 {ev.notes&&<p style={{fontSize:14}}>{ev.notes}</p>}
 {st&&<button className={joined||full?"g":"b"} disabled={joined||full} onClick={()=>{upsert("eventSignups",{eventId:ev.id,studentId:st.id},{name:st.name});setMsg(`اتسجلت في ${ev.title} ۞`)}}>{joined?"انت مسجل ۞":full?"الأماكن كملت":"سجل اسمي"}</button>}
 </div>)})}{!db.events.filter(shown).length&&<p>لسه مفيش رحلات ولا حفلات</p>}</div>);
+if(!session)return(<main className="pg">{header}
 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
 {[["۩","الإعلانات","آخر أخبار المدرسة"],["◎","الريكوردات","تسجيلات المعلمين"],["؟","الاختبارات","مسابقات ونقاط"],["۞","الشهادات","تكريم الحفظة"]].map(([ic,t,d])=>(
 <button key={t} type="button" className="c" style={{margin:0,padding:18,textAlign:"center",cursor:"pointer",fontFamily:"inherit"}}
