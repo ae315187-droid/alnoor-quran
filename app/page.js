@@ -16,6 +16,50 @@ title=t=>!t?"":(t.gender==="أنثى"?"فضيلة الشيخة ":"فضيلة ا�
 rank=s=>s.juz>=30?"۞ خاتم القرآن":s.juz>=25?"❖ حافظ متقن":s.juz>=20?"✦ نجم الحلقة":s.juz>=15?"✧ رفيق حفظ":s.juz>=10?"❀ طالب متميز":s.juz>=5?"❁ طالب مجتهد":s.juz>=1?"✿ بطل صاعد":"❧ بطل صغير",
 dedupe=(a,k)=>{const m=new Map();a.forEach(x=>m.set(k(x),x));return[...m.values()]},
 reg=(s,db)=>{const r=dedupe(db.attendance,a=>a.studentId+"|"+a.date).filter(a=>a.studentId===s.id),p=r.filter(a=>a.status==="حاضر").length,a=r.filter(x=>x.status==="غائب").length,e=r.filter(x=>x.status==="معتذر").length,rate=r.length?Math.round(p/r.length*100):null;return{present:p,absent:a,excused:e,rate,regular:rate===null||rate>=80}};
+const SB_URL=process.env.NEXT_PUBLIC_SUPABASE_URL,SB_KEY=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+TABLES={teachers:"teachers",groups:"groups",students:"students",attendance:"attendance",departures:"departures",teacherAttendance:"teacher_attendance",recitations:"recitations",evaluations:"evaluations",homework:"homework",messages:"messages",board:"board",quiz:"quiz",answers:"answers",voiceNotes:"voice_notes",announcements:"announcements",documents:"documents",visits:"visits",events:"events",eventSignups:"event_signups",certificates:"certificates",resetLog:"reset_log"},
+snake=s=>s.replace(/[A-Z]/g,c=>"_"+c.toLowerCase()),
+camel=s=>s.replace(/_([a-z])/g,(m,c)=>c.toUpperCase()),
+arToISO=t=>{const p=String(t||"").split(" "),mi=MONTHS.indexOf(p[2]);
+return mi<0?null:`${p[3]}-${String(mi+1).padStart(2,"0")}-${String(p[1]).padStart(2,"0")}`},
+isoToAr=d=>d?dText(new Date(String(d).slice(0,10)+"T12:00:00")):"",
+sbFetch=(path,opt={})=>fetch(`${SB_URL}/rest/v1/${path}`,{...opt,headers:{apikey:SB_KEY,Authorization:`Bearer ${SB_KEY}`,"Content-Type":"application/json",...(opt.headers||{})}});
+let COLS=null;
+async function sbCols(){if(COLS)return COLS;const r=await sbFetch("");const spec=await r.json();COLS={};
+Object.entries(spec.definitions||{}).forEach(([t,d])=>COLS[t]=Object.keys(d.properties||{}));return COLS}
+function toRow(x,cols){const o={};Object.entries(x).forEach(([k,v])=>{
+if(k==="date"){const isoD=arToISO(v);if(isoD&&cols.includes("session_date"))o.session_date=isoD;
+if(cols.includes("log_date"))o.log_date=v;if(cols.includes("cert_date"))o.cert_date=v;return}
+const col=k==="password"?"password_hash":snake(k);
+if(!cols.includes(col))return;
+o[col]=v===""&&col.endsWith("_at")?null:(col.endsWith("_id")&&!v?null:v)});return o}
+function fromRow(r){const o={};Object.entries(r).forEach(([k,v])=>{
+if(["created_at","updated_at","session_date"].includes(k))return;
+o[k==="password_hash"?"password":camel(k)]=v??""});
+o.date=r.session_date?isoToAr(r.session_date):(r.log_date||r.cert_date||isoToAr(r.created_at));
+if(o.expiresAt===null)o.expiresAt="";return o}
+async function sbLoad(){const cols=await sbCols(),out={...EMPTY};
+for(const[k,t]of Object.entries(TABLES)){const r=await sbFetch(`${t}?select=*&order=id`);
+if(r.ok)out[k]=(await r.json()).map(fromRow)}
+const sr=await sbFetch("settings?select=*&id=eq.1");
+if(sr.ok){const s=(await sr.json())[0];if(s){out.adminPassword=s.admin_password_hash||"";out.meetLink=s.meet_link||"";
+out.permissions={...EMPTY.permissions,...(s.permissions||{})}}}
+const ar=await sbFetch("archive?select=*&id=eq.1");
+if(ar.ok){const a=(await ar.json())[0];out.archive=a?{at:a.at,data:a.data}:null}
+return out}
+async function sbSave(db){const cols=await sbCols(),keys=Object.keys(TABLES);
+for(const k of keys){const t=TABLES[k],rows=(db[k]||[]).map(x=>toRow(x,cols[t]||[]));
+if(rows.length)await sbFetch(`${t}?on_conflict=id`,{method:"POST",
+headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify(rows)})}
+for(const k of[...keys].reverse()){const t=TABLES[k],r=await sbFetch(`${t}?select=id`);
+if(!r.ok)continue;const have=new Set((db[k]||[]).map(x=>x.id)),
+gone=(await r.json()).map(x=>x.id).filter(id=>!have.has(id));
+if(gone.length)await sbFetch(`${t}?id=in.(${gone.join(",")})`,{method:"DELETE"})}
+await sbFetch("settings?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},
+body:JSON.stringify([{id:1,admin_password_hash:db.adminPassword||"",meet_link:db.meetLink||"",permissions:db.permissions}])});
+if(db.archive)await sbFetch("archive?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},
+body:JSON.stringify([{id:1,at:db.archive.at,data:db.archive.data}])});
+else await sbFetch("archive?id=eq.1",{method:"DELETE"})}
 function pdf(t,h,rows){const w=open("","_blank");if(!w)return alert("اسمح بفتح النوافذ");
 w.document.write(`<html dir="rtl"><head><title>${t}</title><style>@page{size:A4;margin:12mm}body{font-family:Georgia,serif;color:#0f3d33}.head{display:flex;gap:14px;border-bottom:3px double #b8860b;padding-bottom:10px}.head img{width:64px;height:64px;border-radius:50%;border:2px solid #b8860b;object-fit:cover}h2{text-align:center}table{width:100%;border-collapse:collapse}th{background:#0f3d33;color:#f6e7bd;padding:9px;border:1px solid #b8860b}td{padding:8px;border:1px solid #c9b98a;text-align:center}tr:nth-child(even) td{background:#fdf6e9}</style></head><body><div class="head"><img src="${location.origin}/12345.PNG"><img src="${location.origin}/26765.PNG"><div><h1>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1><div>جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم | ${todayText}</div></div></div><h2>۞ ${t} ۞</h2><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??"—"}</td>`).join("")}</tr>`).join("")}</table><p style="text-align:center">۞ خيركم من تعلم القرآن وعلمه ۞</p><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
 const CSS=`*{box-sizing:border-box}p{margin:6px 0}.pg{direction:rtl;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:#1e2b26;min-height:100vh;padding:12px 12px 92px;background:linear-gradient(180deg,#f8f4ea,#eef4ee);max-width:760px;margin:0 auto}
@@ -52,11 +96,19 @@ function Cert({s,g,tn,type,reason}){return(<div style={{borderRadius:22,padding:
 
 export default function Home(){
 const[db,setDb]=useState(EMPTY),[loaded,setLoaded]=useState(false),[session,setSession]=useState(null),[tab,setTab]=useState("home"),[menu,setMenu]=useState("dashboard"),[form,setForm]=useState({}),[msg,setMsg]=useState(""),[dhikr,setDhikr]=useState({}),[mission,setMission]=useState({}),[showPass,setShowPass]=useState({}),[prayer,setPrayer]=useState(null),[spin,setSpin]=useState("");
-useEffect(()=>{try{const s=localStorage.getItem("alnoor_db");if(s){const p=JSON.parse(s);setDb({...EMPTY,...p,permissions:{...EMPTY.permissions,...(p.permissions||{})}})}
-const ss=localStorage.getItem("alnoor_session");if(ss)setSession(JSON.parse(ss));
-const sm=localStorage.getItem("alnoor_mission_"+todayText);if(sm)setMission(JSON.parse(sm))}catch{}setLoaded(true)},[]);
+useEffect(()=>{(async()=>{try{const remote=await sbLoad();
+const empty=!remote.teachers.length&&!remote.groups.length&&!remote.students.length;
+const local=localStorage.getItem("alnoor_db");
+if(empty&&local){const p=JSON.parse(local);
+setDb({...EMPTY,...p,permissions:{...EMPTY.permissions,...(p.permissions||{})}})}
+else setDb(remote)}catch{try{const s=localStorage.getItem("alnoor_db");
+if(s)setDb({...EMPTY,...JSON.parse(s)})}catch{}}
+try{const ss=localStorage.getItem("alnoor_session");if(ss)setSession(JSON.parse(ss));
+const sm=localStorage.getItem("alnoor_mission_"+todayText);if(sm)setMission(JSON.parse(sm))}catch{}
+setLoaded(true)})()},[]);
 useEffect(()=>{fetch("https://api.aladhan.com/v1/timingsByCity?city=Minya&country=Egypt&method=5").then(r=>r.json()).then(d=>setPrayer(d.data.timings)).catch(()=>{})},[]);
-useEffect(()=>{if(loaded)localStorage.setItem("alnoor_db",JSON.stringify(db))},[db,loaded]);
+useEffect(()=>{if(!loaded)return;localStorage.setItem("alnoor_db",JSON.stringify(db));
+const t=setTimeout(()=>sbSave(db).catch(()=>{}),800);return()=>clearTimeout(t)},[db,loaded]);
 useEffect(()=>{if(loaded)session?localStorage.setItem("alnoor_session",JSON.stringify(session)):localStorage.removeItem("alnoor_session")},[session,loaded]);
 useEffect(()=>{if(loaded)localStorage.setItem("alnoor_mission_"+todayText,JSON.stringify(mission))},[mission,loaded]);
 const set=(k,v)=>setForm(f=>({...f,[k]:v})),
