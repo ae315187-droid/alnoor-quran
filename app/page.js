@@ -109,7 +109,7 @@ const sm=localStorage.getItem("alnoor_mission_"+todayText);if(sm)setMission(JSON
 setLoaded(true)})()},[]);
 useEffect(()=>{fetch("https://api.aladhan.com/v1/timingsByCity?city=Minya&country=Egypt&method=5").then(r=>r.json()).then(d=>setPrayer(d.data.timings)).catch(()=>{})},[]);
 useEffect(()=>{if(!loaded)return;localStorage.setItem("alnoor_db",JSON.stringify(db));
-const t=setTimeout(()=>sbSave(db).catch(()=>{}),800);return()=>clearTimeout(t)},[db,loaded]);
+const t=setTimeout(()=>sbSave(db).catch(e=>alert("ERR: "+e.message+" | "+SB_URL)),800);return()=>clearTimeout(t)},[db,loaded]);
 useEffect(()=>{if(loaded)session?localStorage.setItem("alnoor_session",JSON.stringify(session)):localStorage.removeItem("alnoor_session")},[session,loaded]);
 useEffect(()=>{if(loaded)localStorage.setItem("alnoor_mission_"+todayText,JSON.stringify(mission))},[mission,loaded]);
 const set=(k,v)=>setForm(f=>({...f,[k]:v})),
