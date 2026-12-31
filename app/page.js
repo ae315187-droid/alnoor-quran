@@ -9,16 +9,19 @@ const SURAHS=["الفاتحة","البقرة","آل عمران","النساء","
 const RECITERS={"محمود خليل الحصري":"https://server13.mp3quran.net/husr/","محمد صديق المنشاوي":"https://server10.mp3quran.net/minsh/","عبد الباسط عبد الصمد":"https://server7.mp3quran.net/basit/","مصطفى إسماعيل":"https://server8.mp3quran.net/mustafa/","محمود علي البنا":"https://server8.mp3quran.net/banna/","عبد الرحمن السديس":"https://server11.mp3quran.net/sds/","ماهر المعيقلي":"https://server12.mp3quran.net/maher/","سعد الغامدي":"https://server7.mp3quran.net/s_gmd/","مشاري راشد العفاسي":"https://server8.mp3quran.net/afs/"};
 const MOTIVATION=["قال ﷺ: «خيركم من تعلم القرآن وعلمه» رواه البخاري ۞","قال ﷺ: «الماهر بالقرآن مع السفرة الكرام البررة» متفق عليه ۞","قال ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعا لأصحابه» رواه مسلم ۞","﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾ [المزمل: 4] ۞","﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ [طه: 114] ۞"];
 const ADHKAR=[["سبحان الله",33],["الحمد لله",33],["الله أكبر",33],["لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",10],["أستغفر الله العظيم وأتوب إليه",100],["اللهم صل وسلم على نبينا محمد",10]];
-const EMPTY_DB={teachers:[],groups:[],students:[],attendance:[],departures:[],teacherAttendance:[],recitations:[],evaluations:[],homework:[],messages:[],board:[],quiz:[],answers:[],voiceNotes:[],announcements:[],documents:[],visits:[],events:[],eventSignups:[],meetLink:""};
+const EMPTY_DB={teachers:[],groups:[],students:[],attendance:[],departures:[],teacherAttendance:[],recitations:[],evaluations:[],homework:[],messages:[],board:[],quiz:[],answers:[],voiceNotes:[],announcements:[],documents:[],visits:[],events:[],eventSignups:[],adminPassword:"",meetLink:"",permissions:{events:true,announcements:true,quiz:true}};
 const today=new Date();
 const isoOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const todayISO=isoOf(today);
 const dateTextOf=d=>`${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 const todayText=dateTextOf(today),quote=MOTIVATION[today.getDate()%MOTIVATION.length];
 const nowTime=()=>new Date().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"});
 const wa=(phone,text)=>{let d=String(phone||"").replace(/\D/g,"");if(d.startsWith("0"))d="20"+d.slice(1);return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;};
-const audioLink=u=>{const m=String(u).match(/\/d\/([\w-]+)/);return m?`https://drive.google.com/uc?export=download&id=${m[1]}`:u;};
+const audioLink=u=>{const m=String(u||"").match(/\/d\/([\w-]+)/);return m?`https://drive.google.com/uc?export=download&id=${m[1]}`:u;};
 const norm=n=>String(n||"").trim().replace(/\s+/g," ");
 const maskId=id=>id?`••••••••••${String(id).slice(-4)}`:"مش متسجل";
+const titleOf=t=>!t?"":(t.gender==="أنثى"?"فضيلة الشيخة ":"فضيلة الشيخ ")+t.name;
+const stillShown=x=>!x.expiresAt||x.expiresAt>=todayISO;
 const rankOf=s=>s.juz>=30?"۞ خاتم القرآن":s.juz>=25?"❖ حافظ متقن":s.juz>=20?"✦ نجم الحلقة":s.juz>=15?"✧ رفيق حفظ":s.juz>=10?"❀ طالب متميز":s.juz>=5?"❁ طالب مجتهد":s.juz>=1?"✿ بطل صاعد":"❧ بطل صغير";
 const regOf=(s,db)=>{const r=db.attendance.filter(a=>a.studentId===s.id),p=r.filter(a=>a.status==="حاضر").length,a=r.filter(x=>x.status==="غائب").length,rate=r.length?Math.round(p/r.length*100):null;return{present:p,absent:a,rate,regular:rate===null||rate>=80};};
 const C={gold:"#b8860b",cream:"#fdf6e9",ink:"#1e2b26",green:"#0f3d33"};
@@ -61,10 +64,11 @@ return(<div style={{borderRadius:22,padding:8,marginBottom:10,background:"linear
 export default function Home(){
 const[db,setDb]=useState(EMPTY_DB),[loaded,setLoaded]=useState(false),[session,setSession]=useState(null),
 [tab,setTab]=useState("home"),[menu,setMenu]=useState("dashboard"),[form,setForm]=useState({}),
-[message,setMessage]=useState(""),[dhikr,setDhikr]=useState({}),[mission,setMission]=useState({}),[showPass,setShowPass]=useState({});
-useEffect(()=>{try{const s=localStorage.getItem("alnoor_db");if(s)setDb({...EMPTY_DB,...JSON.parse(s)});
+[message,setMessage]=useState(""),[dhikr,setDhikr]=useState({}),[mission,setMission]=useState({}),[showPass,setShowPass]=useState({}),[prayer,setPrayer]=useState(null);
+useEffect(()=>{try{const s=localStorage.getItem("alnoor_db");if(s)setDb({...EMPTY_DB,...JSON.parse(s),permissions:{...EMPTY_DB.permissions,...(JSON.parse(s).permissions||{})}});
 const ss=localStorage.getItem("alnoor_session");if(ss)setSession(JSON.parse(ss));
 const sm=localStorage.getItem(`alnoor_mission_${todayText}`);if(sm)setMission(JSON.parse(sm));}catch{}setLoaded(true);},[]);
+useEffect(()=>{fetch("https://api.aladhan.com/v1/timingsByCity?city=Minya&country=Egypt&method=5").then(r=>r.json()).then(d=>setPrayer(d.data.timings)).catch(()=>{});},[]);
 useEffect(()=>{if(loaded)localStorage.setItem("alnoor_db",JSON.stringify(db));},[db,loaded]);
 useEffect(()=>{if(!loaded)return;session?localStorage.setItem("alnoor_session",JSON.stringify(session)):localStorage.removeItem("alnoor_session");},[session,loaded]);
 useEffect(()=>{if(loaded)localStorage.setItem(`alnoor_mission_${todayText}`,JSON.stringify(mission));},[mission,loaded]);
@@ -72,6 +76,8 @@ const set=(k,v)=>setForm(f=>({...f,[k]:v}));
 const add=(t,row)=>setDb(d=>({...d,[t]:[...d[t],{id:d[t].length?Math.max(...d[t].map(x=>x.id))+1:1,date:todayText,...row}]}));
 const update=(t,id,ch)=>setDb(d=>({...d,[t]:d[t].map(x=>x.id===id?{...x,...ch}:x)}));
 const remove=(t,id)=>setDb(d=>({...d,[t]:d[t].filter(x=>x.id!==id)}));
+const saveItem=(col,row,msg)=>{if(form.editCol===col&&form.editId){update(col,form.editId,row);setMessage("اتعدل بنجاح ۞");}else{add(col,row);setMessage(msg);}setForm(f=>({...f,editCol:"",editId:0}));};
+const startEdit=(col,item,fields)=>{const f={editCol:col,editId:item.id};Object.entries(fields).forEach(([k,v])=>f[k]=v??"");setForm(old=>({...old,...f}));setMessage("عدل البيانات ودوس حفظ");window.scrollTo({top:0,behavior:"smooth"});};
 const approved=db.students.filter(s=>s.status==="approved"),pending=db.students.filter(s=>s.status==="pending");
 const groupOf=id=>db.groups.find(g=>g.id===id),teacherOf=id=>db.teachers.find(t=>t.id===id),studentOf=id=>db.students.find(s=>s.id===id);
 const me=session?.type==="student"?studentOf(session.id):null,myTeacher=session?.type==="teacher"?teacherOf(session.id):null,isAdmin=session?.type==="admin";
@@ -79,7 +85,9 @@ const visibleGroups=isAdmin?db.groups:db.groups.filter(g=>g.teacherId===session?
 const visibleStudents=isAdmin?approved:approved.filter(s=>visibleGroups.some(g=>g.id===s.groupId));
 const todayGroups=db.groups.filter(g=>g.days.includes(today.getDay()));
 const presentToday=db.attendance.filter(a=>a.date===todayText&&a.status==="حاضر"),absentToday=db.attendance.filter(a=>a.date===todayText&&a.status==="غائب"),recitedToday=db.recitations.filter(r=>r.date===todayText);
-const announcements=db.announcements.filter(a=>session&&(isAdmin||a.target==="الكل"||(me&&a.groupId===me.groupId)||(myTeacher&&(a.target==="المعلمين"||visibleGroups.some(g=>g.id===a.groupId))))).slice().reverse();
+const canEvents=isAdmin||db.permissions?.events!==false,canAnn=isAdmin||db.permissions?.announcements!==false,canQuiz=isAdmin||db.permissions?.quiz!==false;
+const canManageQuiz=q=>isAdmin||(q.scope&&q.scope!=="عام"&&visibleGroups.some(g=>g.id===Number(q.scope)));
+const announcements=db.announcements.filter(stillShown).filter(a=>session&&(isAdmin||a.target==="الكل"||(me&&a.groupId===me.groupId)||(myTeacher&&(a.target==="المعلمين"||visibleGroups.some(g=>g.id===a.groupId))))).slice().reverse();
 const dup=(name,phone)=>db.students.some(s=>norm(s.name)===norm(name)&&s.phone===String(phone||"").trim());
 function register(){if(!form.name||!form.phone||!form.password||form.password.length<4)return setMessage("اكتب الاسم ورقم التليفون وكلمة سر 4 حروف على الأقل");
 if(dup(form.name,form.phone))return setMessage("الطالب ده مسجل قبل كده بنفس الاسم ورقم التليفون");
@@ -90,19 +98,21 @@ if(dup(form.newName,form.newPhone))return setMessage("الطالب ده موجو
 if(db.students.some(s=>s.phone===form.newPhone.trim()))return setMessage("رقم التليفون ده مسجل قبل كده");
 add("students",{name:norm(form.newName),phone:form.newPhone.trim(),age:Number(form.newAge||12),address:form.newAddress||"",guardianJob:form.newGuardianJob||"",juz:Number(form.newJuz||0),groupId:Number(form.newGroupId||visibleGroups[0]?.id||0),password:form.newPassword,status:"approved"});setMessage(`اتضاف الطالب ${norm(form.newName)} ۞`);}
 function login(){const type=form.loginType||"طالب",name=norm(form.loginName);
-if(type==="مدير"){if(form.loginPassword!==ADMIN_PASSWORD)return setMessage("كلمة سر المدير غلط");setSession({type:"admin",id:0});}
+if(type==="مدير"){if(form.loginPassword!==(db.adminPassword||ADMIN_PASSWORD))return setMessage("كلمة سر المدير غلط");setSession({type:"admin",id:0});}
 else if(type==="معلم"){const f=db.teachers.find(t=>norm(t.name)===name&&t.phone===form.loginPhone&&t.password===form.loginPassword);if(!f)return setMessage("الاسم أو رقم التليفون أو كلمة المرور غلط");setSession({type:"teacher",id:f.id});}
 else{const f=db.students.find(s=>norm(s.name)===name&&s.phone===form.loginPhone&&s.password===form.loginPassword);
 if(!f)return setMessage("الاسم أو رقم التليفون أو كلمة المرور غلط");
 if(f.status==="pending")return setMessage("طلبك لسه عند المشرف");
 if(f.status==="rejected")return setMessage("المشرف موافقش على الطلب");setSession({type:"student",id:f.id});}
 setTab("home");setMenu("dashboard");setMessage("");}
-function printCert(student){const type=form.certType||"شهادة تكريم",reason=form.certReason||`لتميزه في حفظ القرآن الكريم، وقد أتم حفظ ${student.juz} جزء، سائلين الله أن يجعله من أهل القرآن وخاصته`,g=groupOf(student.groupId),tn=teacherOf(g?.teacherId)?.name||"";
+function printCert(student){const type=form.certType||"شهادة تكريم",reason=form.certReason||`لتميزه في حفظ القرآن الكريم، وقد أتم حفظ ${student.juz} جزء، سائلين الله أن يجعله من أهل القرآن وخاصته`,g=groupOf(student.groupId),tn=titleOf(teacherOf(g?.teacherId));
 const w=window.open("","_blank");if(!w)return alert("اسمح بفتح النوافذ عشان تطبع الشهادة");
 w.document.write(`<html dir="rtl"><head><title>${type}</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Georgia,serif;color:#0f3d33;padding:16px}.o{border-radius:26px;padding:9px;background:linear-gradient(135deg,#b8860b,#f6e7bd,#17594a,#b8860b)}.c{border:3px double #b8860b;border-radius:20px;padding:22px 32px;text-align:center;background:#fdf6e9}.l{display:flex;gap:16px}.l img{width:92px;height:92px;border-radius:50%;border:3px solid #b8860b;object-fit:cover}h1{font-size:42px;color:#17594a}.n{display:inline-block;min-width:60%;font-size:36px;font-weight:bold;color:#b8860b;border-bottom:3px solid #b8860b}.r{font-size:20px;line-height:1.9}.s{display:flex;gap:18px;margin-top:44px}.s div{flex:1;text-align:center}.role{border-top:2px solid #17594a;font-weight:bold;font-size:18px}</style></head><body><div class="o"><div class="c"><div class="l"><div><img src="${location.origin}/12345.PNG"><div>مدرسة النور</div></div><div><img src="${location.origin}/26765.PNG"><div>جمعية تنمية المجتمع</div></div></div><h2>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h2><p>بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p><h1>۞ ${type} ۞</h1><p>تتشرف إدارة المدرسة بمنح هذه الشهادة إلى الطالب</p><div class="n">${student.name}</div><p class="r">${reason}</p><p>${g?`المجموعة: ${g.name} | `:""}حفظ ${student.juz} جزء | ${rankOf(student)}</p><p>حررت في: ${todayText}</p><div class="s"><div><p>&nbsp;</p><div class="role">المشرف العام</div></div><div><p>${tn}</p><div class="role">معلم الحلقة</div></div><div><p>&nbsp;</p><div class="role">مدير المدرسة</div></div></div></div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);w.document.close();}
 function uploadDoc(e){const file=e.target.files?.[0];if(!file)return;if(file.size>3*1024*1024)return setMessage("الملف كبير، اختار أصغر من 3 ميجا");
 const r=new FileReader();r.onload=()=>{add("documents",{title:form.docTitle||file.name,kind:form.docKind||"أحكام",fileName:file.name,dataUrl:r.result});setMessage("اترفع المستند ۞");};r.readAsDataURL(file);}
 const input=(k,ph,type="text")=>(<input style={S.input} type={type} placeholder={ph} value={form[k]||""} onChange={e=>set(k,e.target.value)}/>);
+const expiryInput=k=>(<div><label style={{fontWeight:"bold"}}>يظهر لحد امتى؟ سيبه فاضي لو على طول</label>
+<input style={S.input} type="date" value={form[k]||""} onChange={e=>set(k,e.target.value)}/></div>);
 const passInput=(k,ph)=>(<div style={{position:"relative"}}><input style={{...S.input,paddingLeft:52}} type={showPass[k]?"text":"password"} placeholder={ph} value={form[k]||""} onChange={e=>set(k,e.target.value)}/>
 <button type="button" onClick={()=>setShowPass(v=>({...v,[k]:!v[k]}))} style={{position:"absolute",left:7,top:9,width:40,height:40,borderRadius:"50%",border:"1px solid #c9b98a",background:"#fdf6e9",fontSize:19,cursor:"pointer"}}>{showPass[k]?"🙈":"👁️"}</button></div>);
 const select=(k,opts)=>(<select style={S.input} value={form[k]||opts[0]} onChange={e=>set(k,e.target.value)}>{opts.map(o=><option key={o} value={o}>{o}</option>)}</select>);
@@ -117,14 +127,18 @@ const docsCard=group=>(<div style={S.card}><h3>▣ مستندات الأحكام
 {isAdmin&&<button style={S.danger} onClick={()=>remove("documents",d.id)}>حذف</button>}</p>))}
 {!db.documents.length&&<p>المدير لسه مرفعش مستندات</p>}</div>);
 const teacherFields=(p,t)=>(<div>
+<select style={S.input} value={form[p+"Gender"]??t?.gender??"ذكر"} onChange={e=>set(p+"Gender",e.target.value)}><option>ذكر</option><option>أنثى</option></select>
 {[["Residence","محل السكن"],["Qualification","المؤهل الدراسي"],["OtherJob","شغلانة تانية جنب المدرسة"]].map(([k,ph])=>(
 <input key={k} style={S.input} placeholder={ph} value={form[p+k]??t?.[k[0].toLowerCase()+k.slice(1)]??""} onChange={e=>set(p+k,e.target.value)}/>))}
 <input style={S.input} placeholder="الرقم القومي" inputMode="numeric" value={form[p+"NationalId"]??t?.nationalId??""} onChange={e=>set(p+"NationalId",e.target.value.replace(/\D/g,"").slice(0,14))}/>
 <select style={S.input} value={form[p+"Certified"]??t?.certified??"غير مجاز"} onChange={e=>set(p+"Certified",e.target.value)}><option>مجاز</option><option>غير مجاز</option></select>
 <input style={S.input} placeholder="بيانات الإجازة: مجاز من مين؟ وبرواية إيه؟" value={form[p+"Ijaza"]??t?.ijaza??""} onChange={e=>set(p+"Ijaza",e.target.value)}/></div>);
-const teacherData=(p,t)=>({residence:form[p+"Residence"]??t?.residence??"",qualification:form[p+"Qualification"]??t?.qualification??"",otherJob:form[p+"OtherJob"]??t?.otherJob??"",nationalId:form[p+"NationalId"]??t?.nationalId??"",certified:form[p+"Certified"]??t?.certified??"غير مجاز",ijaza:form[p+"Ijaza"]??t?.ijaza??""});
+const teacherData=(p,t)=>({gender:form[p+"Gender"]??t?.gender??"ذكر",residence:form[p+"Residence"]??t?.residence??"",qualification:form[p+"Qualification"]??t?.qualification??"",otherJob:form[p+"OtherJob"]??t?.otherJob??"",nationalId:form[p+"NationalId"]??t?.nationalId??"",certified:form[p+"Certified"]??t?.certified??"غير مجاز",ijaza:form[p+"Ijaza"]??t?.ijaza??""});
 const organizerOf=(k,otherK)=>form[k]==="جهة أخرى"?(form[otherK]||"جهة أخرى"):(form[k]||"مدرسة النور");
 if(!loaded)return<main style={S.page}>جاري التحميل... ۞</main>;
+const prayerCard=prayer&&(<div style={{...S.card,textAlign:"center",padding:12}}><h3>۞ مواقيت الصلاة | محافظة المنيا</h3>
+<div>{[["الفجر","Fajr"],["الشروق","Sunrise"],["الظهر","Dhuhr"],["العصر","Asr"],["المغرب","Maghrib"],["العشاء","Isha"]].map(([ar,en])=>(
+<span key={en} style={S.badge}>{ar} {prayer[en]}</span>))}</div></div>);
 const header=(<>
 <style>{`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}h1{font-size:22px}h2{font-size:20px}h3{font-size:17px}p{margin:6px 0}button{transition:.15s}button:hover{filter:brightness(1.07)}input:focus,select:focus{outline:none;border-color:#b8860b!important;box-shadow:0 0 0 3px rgba(184,134,11,.22)}@keyframes spin{0%{transform:perspective(500px) rotateY(0)}50%{transform:perspective(500px) rotateY(180deg) scale(1.05)}100%{transform:perspective(500px) rotateY(360deg)}}@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes shine{0%{background-position:200% center}100%{background-position:-200% center}}.spin{animation:spin 6s ease-in-out infinite}.spin2{animation:spin 6s ease-in-out 1.5s infinite}.floaty{animation:floaty 3s ease-in-out infinite}.menu-scroll::-webkit-scrollbar{display:none}.menu-scroll{scrollbar-width:none}`}</style>
 <div style={S.hero}><div style={{display:"flex",justifyContent:"center",gap:16,marginBottom:6}}>
@@ -134,6 +148,7 @@ const header=(<>
 <h1 style={{color:"#f6e7bd",margin:"5px 0"}}>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1>
 <p style={{fontSize:14}}>بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p>
 <p>﴿خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ﴾</p><p style={{fontWeight:"bold"}}>◷ {todayText}</p></div>
+{prayerCard}
 {announcements.slice(0,3).map(a=>(<div key={a.id} style={{...S.card,background:"linear-gradient(135deg,#fdf6e9,#f6e7bd)",border:`2px solid ${C.gold}`,textAlign:"center"}}>
 <h3>۩ {a.examType?`${a.examType}: `:"إعلان: "}{a.title}</h3><p>{a.body}</p>{a.examDate&&<p style={{fontWeight:"bold"}}>◷ الموعد: {a.examDate}</p>}
 <p style={{fontSize:13,color:"#5b6b62"}}>{a.target==="الكل"?"للمدرسة كلها":a.target==="المعلمين"?"للمعلمين":groupOf(a.groupId)?.name||""} | {a.date}</p></div>))}
@@ -150,13 +165,13 @@ const adhkarTab=(<div style={S.card}><h2>❀ الأذكار</h2>{ADHKAR.map(([te
 <div key={i} style={{borderBottom:"1px solid #e5d9b8",padding:"10px 0"}}><p style={{fontSize:17}}>{text}</p>
 <button style={done>=count?S.gold:S.button} onClick={()=>setDhikr(c=>({...c,[i]:Math.min(count,done+1)}))}>{done>=count?"تم بحمد الله ۞":`عد: ${done} / ${count}`}</button></div>);})}</div>);
 const visitsCard=student=>(<div style={S.card}><h3>◷ مواعيد الزيارات</h3>
-{db.visits.filter(v=>!student||v.target==="الكل"||v.groupId===student.groupId).slice().reverse().map(v=>(
+{db.visits.filter(stillShown).filter(v=>!student||v.target==="الكل"||v.groupId===student.groupId).slice().reverse().map(v=>(
 <div key={v.id} style={{borderBottom:"1px solid #f0e8d2",padding:"8px 0"}}>
 <p><b>{v.title}</b> <span style={S.badge}>{v.organizer}</span></p>
 <p style={{fontSize:14}}>الزائر: {v.visitor} | {v.visitDate} {v.visitTime} | {v.place}</p><p style={{fontSize:14}}>{v.purpose}</p></div>))}
-{!db.visits.length&&<p>لسه مفيش زيارات جاية</p>}</div>);
+{!db.visits.filter(stillShown).length&&<p>لسه مفيش زيارات جاية</p>}</div>);
 const eventsCard=student=>(<div style={S.card}><h3>✦ الرحلات والحفلات</h3>
-{db.events.filter(ev=>!student||ev.target==="الكل"||ev.groupId===student.groupId).slice().reverse().map(ev=>{
+{db.events.filter(stillShown).filter(ev=>!student||ev.target==="الكل"||ev.groupId===student.groupId).slice().reverse().map(ev=>{
 const signups=db.eventSignups.filter(x=>x.eventId===ev.id),joined=student&&signups.some(x=>x.studentId===student.id),full=ev.seats&&signups.length>=ev.seats;
 return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,padding:13,marginTop:10,background:"#fffdf7"}}>
 <p><b>{ev.type}: {ev.title}</b> <span style={S.badge}>{ev.organizer}</span></p>
@@ -165,7 +180,7 @@ return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,paddi
 {ev.notes&&<p style={{fontSize:14}}>{ev.notes}</p>}
 {student&&<button style={joined||full?S.gold:S.button} disabled={joined||full} onClick={()=>{add("eventSignups",{eventId:ev.id,studentId:student.id,name:student.name});setMessage(`اتسجل اسمك في ${ev.title} ۞`);}}>{joined?"انت مسجل ۞":full?"الأماكن كملت":"سجل اسمي"}</button>}
 </div>);})}
-{!db.events.length&&<p>لسه مفيش رحلات ولا حفلات</p>}</div>);
+{!db.events.filter(stillShown).length&&<p>لسه مفيش رحلات ولا حفلات</p>}</div>);
 
 if(!session)return(<main style={S.page}>{header}
 <div style={S.card}><h2>۩ تسجيل الدخول</h2>{select("loginType",["طالب","معلم","مدير"])}
@@ -198,6 +213,7 @@ return(<main style={S.page}>{header}
 <div style={{borderRadius:"56px 56px 22px 22px",padding:20,marginBottom:12,color:"#fdf6e9",textAlign:"center",border:`2px solid ${C.gold}`,background:"linear-gradient(150deg,#0f3d33,#1d6a55 60%,#0f3d33)"}}>
 <div className="floaty" style={{width:72,height:72,margin:"0 auto",borderRadius:"50% 50% 50% 12px",background:"linear-gradient(135deg,#e8c25e,#b8860b)",color:"#0f3d33",display:"flex",alignItems:"center",justifyContent:"center",fontSize:34,fontWeight:"bold",border:"3px solid #fdf6e9"}}>{me.name.trim()[0]}</div>
 <h2 style={{fontSize:24}}>أهلا ببطل القرآن {me.name}</h2><p style={{color:"#f6e7bd",fontSize:17}}>{rankOf(me)} ۞ {g?.name||""}</p>
+<p>معلمك: {titleOf(teacherOf(g?.teacherId))||"—"}</p>
 <p>{nextDate?`حلقتك الجاية: ${dateTextOf(nextDate)} ${g?.time||""}`:"اسأل معلمك عن ميعاد حلقتك"}</p>
 <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginTop:12}}>
 {[[`${me.juz}/30`,"أجزاء"],[points,"نقطة"],[present,"حضور"],[place?`#${place}`:"—","ترتيبك"]].map(([v,label])=>(
@@ -229,8 +245,8 @@ return(<main style={S.page}>{header}
 {db.voiceNotes.filter(v=>v.studentId===me.id||v.groupId===0||v.groupId===me.groupId).slice().reverse().map(v=>(
 <div key={v.id}><p><b>{v.kind}: {v.title}</b> ({v.date})</p><audio controls style={{width:"100%"}} src={audioLink(v.link)}/></div>))}</div>
 <div style={S.card}><h3>؟ المسابقات</h3>
-{db.quiz.filter(q=>(q.groupId===0||q.groupId===me.groupId)&&!db.answers.some(a=>a.studentId===me.id&&a.questionId===q.id)).map(q=>(
-<div key={q.id}><p><b>{q.question}</b> ({q.points} نقطة)</p>{[q.option1,q.option2,q.option3].map(option=>(
+{db.quiz.filter(stillShown).filter(q=>(!q.scope||q.scope==="عام"||Number(q.scope)===me.groupId||q.groupId===0||q.groupId===me.groupId)&&!db.answers.some(a=>a.studentId===me.id&&a.questionId===q.id)).map(q=>(
+<div key={q.id}><p><b>{q.question}</b> ({q.points} نقطة) {!q.scope||q.scope==="عام"?"| مسابقة عامة":`| خاصة: ${groupOf(Number(q.scope))?.name||""}`}</p>{[q.option1,q.option2,q.option3].map(option=>(
 <button key={option} style={S.button} onClick={()=>{const ok=option===q.answer;add("answers",{studentId:me.id,questionId:q.id,correct:ok,points:ok?q.points:0});setMessage(ok?`إجابة صح، كسبت ${q.points} نقطة ۞`:`مش صح، الإجابة: ${q.answer}`);}}>{option}</button>))}</div>))}</div>
 {visitsCard(me)}{eventsCard(me)}
 <div style={S.card}><h3>۩ لوحة التكريم</h3>
@@ -251,8 +267,8 @@ const menuTiles=[["dashboard","❖ لوحة التحكم"],["session","◉ ال�
 ["visits","◷ مواعيد الزيارات"],["events","✦ الرحلات والحفلات"],
 ["requests",`✉ طلبات الانضمام ${pending.length?`(${pending.length})`:""}`],["students",isAdmin?"☰ إدارة الطلاب":"☰ طلاب مجموعتي"],
 ["certificates","۩ شهادات التكريم"],["homework","❦ الواجب والمراجعة"],["voice","◎ تسجيلات صوتية"],["quiz","؟ المسابقات"],
-["board","✒ سبورة المعلم"],["messages","✉ الرسائل"],
-...(isAdmin?[["announcements","۩ إعلانات وامتحانات"],["documents","▣ رفع مستندات"],["manage","⚙ المعلمين والمجموعات"],["meet","▣ الحلقة الأونلاين"]]:[])];
+["board","✒ سبورة المعلم"],["messages","✉ الرسائل"],["announcements","۩ إعلانات وامتحانات"],
+...(isAdmin?[["documents","▣ رفع مستندات"],["manage","⚙ المعلمين والمجموعات"],["meet","▣ الحلقة الأونلاين"]]:[])];
 const sessionGroupId=Number(form.sessionGroup||visibleGroups[0]?.id||0),sessionGroup=groupOf(sessionGroupId),
 sessionStudents=visibleStudents.filter(s=>s.groupId===sessionGroupId),sessionDateISO=form.sessionDate||isoOf(today),
 sessionDate=new Date(`${sessionDateISO}T12:00:00`),sessionDateText=dateTextOf(sessionDate),
@@ -266,14 +282,14 @@ return(<main style={S.page}>{header}
 <img src="/12345.PNG" alt="" width="44" height="44" style={{borderRadius:"50%",border:`2px solid ${C.gold}`,background:"#fff",objectFit:"cover"}} onError={e=>e.currentTarget.style.display="none"}/>
 <img src="/26765.PNG" alt="" width="44" height="44" style={{borderRadius:"50%",border:`2px solid ${C.gold}`,background:"#fff",objectFit:"cover"}} onError={e=>e.currentTarget.style.display="none"}/>
 <div style={{color:"#fdf6e9"}}><div style={{fontWeight:"bold",fontSize:18}}>حلقات النور</div>
-<div style={{fontSize:13,color:"#cfe0d6"}}>{isAdmin?"المدير: كل المجموعات":`أستاذ ${myTeacher?.name||""}: مجموعاتك بس`}</div></div>
+<div style={{fontSize:13,color:"#cfe0d6"}}>{isAdmin?"المدير: كل المجموعات":`${titleOf(myTeacher)}: مجموعاتك بس`}</div></div>
 <button style={{...S.danger,marginRight:"auto"}} onClick={()=>setSession(null)}>خروج</button></div>
 <div className="menu-scroll" style={{display:"flex",gap:8,overflowX:"auto",padding:"2px 4px 8px"}}>
-{menuTiles.map(([k,label])=>(<button key={k} style={menu===k?S.chipOn:S.chip} onClick={()=>setMenu(k)}>{label}</button>))}</div>
+{menuTiles.map(([k,label])=>(<button key={k} style={menu===k?S.chipOn:S.chip} onClick={()=>{setMenu(k);setForm(f=>({...f,editCol:"",editId:0}));}}>{label}</button>))}</div>
 <p style={{color:"#cfe0d6",fontSize:13,textAlign:"center"}}>اسحب القائمة يمين وشمال واختار اللي عايزه</p></div>
 
 {menu==="dashboard"&&<>
-<h2>لوحة التحكم</h2><p style={{color:"#5b6b62",fontSize:14}}>{todayText} ۞ {isAdmin?"صلاحيات كاملة":`مجموعاتك: ${visibleGroups.map(g=>g.name).join("، ")}`}</p>
+<h2>لوحة التحكم</h2><p style={{color:"#5b6b62",fontSize:14}}>{todayText} ۞ {isAdmin?"صلاحيات كاملة":`${titleOf(myTeacher)} | مجموعاتك: ${visibleGroups.map(g=>g.name).join("، ")}`}</p>
 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
 {[["☰",visibleStudents.length,"الطلاب",pending.length?`${pending.length} طلب جديد`:"لا طلبات","#e6f0ea"],["✓",presentToday.length,"حاضرون اليوم","","#e2f0ee"],["۞",recitedToday.length,"تسميعات اليوم",`الإجمالي ${db.recitations.length}`,"#fdf6e9"],["!",absentToday.length,"غائبون اليوم","","#f9e8e8"]].map(([icon,v,label,note,color])=>(
 <div key={label} style={{...S.card,marginBottom:0,textAlign:"center"}}><div style={{fontSize:20}}>{icon}</div><div style={{fontSize:30,fontWeight:"bold"}}>{v}</div><div style={{fontWeight:"bold"}}>{label}</div><div style={{fontSize:12,background:color,borderRadius:999,padding:"2px 8px"}}>{note}</div></div>))}</div>
@@ -293,7 +309,7 @@ const g=groupOf(s.groupId),t=teacherOf(g?.teacherId),r=regOf(s,db),deps=db.depar
 grades=db.evaluations.filter(e=>e.studentId===s.id).slice().reverse(),last=grades[0];
 return(<div key={s.id} style={S.card}>
 <div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}><h3 style={{fontSize:19}}>{s.name}</h3><span style={S.badge}>{rankOf(s)}</span><span style={{...S.badge,background:r.regular?"#e6f0ea":"#f9e8e8"}}>{r.regular?"منتظم ۞":"غير منتظم"}</span></div>
-<Row label="العمر" value={`${s.age||"—"} سنة`}/><Row label="المجموعة" value={g?.name}/><Row label="المعلم التابع له" value={t?.name}/>
+<Row label="العمر" value={`${s.age||"—"} سنة`}/><Row label="المجموعة" value={g?.name}/><Row label="المعلم التابع له" value={titleOf(t)}/>
 <Row label="أيام الحلقة" value={g?g.days.map(d=>DAY_NAMES[d]).join(" و"):""}/><Row label="ميعاد الحلقة" value={g?.time}/>
 <Row label="الأجزاء المحفوظة" value={`${s.juz} جزء`}/><Row label="رقم ولي الأمر" value={s.phone}/>
 <Row label="محل السكن" value={s.address}/><Row label="شغل ولي الأمر" value={s.guardianJob}/>
@@ -314,7 +330,7 @@ return(<div key={s.id} style={S.card}>
 const groups=db.groups.filter(g=>g.teacherId===t.id),records=db.teacherAttendance.filter(a=>a.teacherId===t.id),
 deps=records.filter(a=>a.departureTime),todayRec=records.filter(a=>a.date===todayText).at(-1);
 return(<div key={t.id} style={S.card}>
-<div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}><h3 style={{fontSize:19}}>أستاذ {t.name}</h3>
+<div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}><h3 style={{fontSize:19}}>{titleOf(t)}</h3>
 <span style={{...S.badge,background:t.certified==="مجاز"?"#e6f0ea":"#fdf6e9"}}>{t.certified||"غير مجاز"}</span>{todayRec&&<span style={S.badge}>النهارده: {todayRec.status}</span>}</div>
 <Row label="رقم التليفون" value={t.phone}/><Row label="محل السكن" value={t.residence}/><Row label="المؤهل الدراسي" value={t.qualification}/>
 <Row label="شغلانة تانية" value={t.otherJob}/><Row label="الرقم القومي" value={maskId(t.nationalId)}/>
@@ -327,16 +343,16 @@ return(<div key={t.id} style={S.card}>
 <p style={{fontWeight:"bold"}}>حضور وانصراف النهارده: {todayText}</p>
 <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
 {["حاضر","غائب","إجازة"].map(status=>(<button key={status} style={{...(status==="حاضر"?S.button:status==="غائب"?S.danger:S.gold),margin:0,padding:10}}
-onClick={()=>{add("teacherAttendance",{teacherId:t.id,status,arrivalTime:status==="حاضر"?nowTime():""});setMessage(`أستاذ ${t.name}: ${status} | ${todayText}`);}}>{status}</button>))}
-<button style={{...S.gold,margin:0,padding:10}} onClick={()=>{add("teacherAttendance",{teacherId:t.id,status:"حاضر",departureTime:nowTime()});setMessage(`انصراف أستاذ ${t.name}: ${nowTime()}`);}}>انصراف</button></div>
+onClick={()=>{add("teacherAttendance",{teacherId:t.id,status,arrivalTime:status==="حاضر"?nowTime():""});setMessage(`${titleOf(t)}: ${status} | ${todayText}`);}}>{status}</button>))}
+<button style={{...S.gold,margin:0,padding:10}} onClick={()=>{add("teacherAttendance",{teacherId:t.id,status:"حاضر",departureTime:nowTime()});setMessage(`انصراف ${titleOf(t)}: ${nowTime()}`);}}>انصراف</button></div>
 {records.slice().reverse().slice(0,5).map(a=>(<p key={a.id} style={{fontSize:14,borderBottom:"1px solid #f0e8d2",padding:"5px 0"}}>{a.date} | {a.status}{a.arrivalTime?` | حضور ${a.arrivalTime}`:""}{a.departureTime?` | انصراف ${a.departureTime}`:""}</p>))}
 <p style={{fontWeight:"bold"}}>تعديل بياناته الشخصية:</p>{teacherFields(`dbTeacher_${t.id}_`,t)}
-<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{update("teachers",t.id,teacherData(`dbTeacher_${t.id}_`,t));setMessage(`اتحفظت بيانات أستاذ ${t.name} ۞`);}}>حفظ بيانات المعلم</button>
+<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{update("teachers",t.id,teacherData(`dbTeacher_${t.id}_`,t));setMessage(`اتحفظت بيانات ${titleOf(t)} ۞`);}}>حفظ بيانات المعلم</button>
 </div>);})}
 {!db.teachers.length&&<div style={S.card}>لسه مفيش معلمين، ضيفهم من المعلمين والمجموعات</div>}</div>)}
 
 {!isAdmin&&myTeacher&&menu==="myProfile"&&(<div style={S.card}><h3>✦ بياناتي الشخصية</h3>
-<p style={{color:"#5b6b62",fontSize:14}}>أستاذ {myTeacher.name} | {myTeacher.phone}</p>{teacherFields("my_",myTeacher)}
+<p style={{color:"#5b6b62",fontSize:14}}>{titleOf(myTeacher)} | {myTeacher.phone}</p>{teacherFields("my_",myTeacher)}
 <button style={{...S.button,width:"100%",padding:12}} onClick={()=>{update("teachers",myTeacher.id,teacherData("my_",myTeacher));setMessage("اتحفظت بياناتك الشخصية ۞");}}>حفظ بياناتي</button>
 <h4>مجموعاتي وأيامها</h4>{visibleGroups.map(g=>(<p key={g.id}>۞ <b>{g.name}</b> | {g.days.map(d=>DAY_NAMES[d]).join(" و")} {g.time||""} | {approved.filter(s=>s.groupId===g.id).length} طالب</p>))}
 <h4>حضوري وانصرافي</h4><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
@@ -345,28 +361,30 @@ onClick={()=>{add("teacherAttendance",{teacherId:t.id,status,arrivalTime:status=
 {db.teacherAttendance.filter(a=>a.teacherId===myTeacher.id).slice().reverse().slice(0,7).map(a=>(<p key={a.id} style={{fontSize:14,borderBottom:"1px solid #f0e8d2",padding:"5px 0"}}>{a.date} | {a.status}{a.arrivalTime?` | حضور ${a.arrivalTime}`:""}{a.departureTime?` | انصراف ${a.departureTime}`:""}</p>))}</div>)}
 
 {menu==="visits"&&(<div><h2>◷ مواعيد الزيارات</h2>
-<p style={{color:"#5b6b62",fontSize:14}}>زيارات مدرسة النور ورعاية الحفظة وأي جهة تانية</p>
-{isAdmin&&<div style={S.card}><h3>✦ إضافة موعد زيارة</h3>
+<p style={{color:"#5b6b62",fontSize:14}}>المدير يحدد مدة ظهور الزيارة ويعدل ويحذف، وتظهر للمعلمين والطلاب</p>
+{isAdmin&&<div style={S.card}><h3>✦ {form.editCol==="visits"?"تعديل موعد الزيارة":"إضافة موعد زيارة"}</h3>
 {select("visitOrganizer",["مدرسة النور","رعاية الحفظة","جهة أخرى"])}
 {form.visitOrganizer==="جهة أخرى"&&input("visitOtherOrganizer","اسم الجهة التانية")}
 {input("visitTitle","عنوان الزيارة: زيارة متابعة، زيارة تفتيش...")}{input("visitVisitor","اسم الزائر أو الوفد")}
 <div style={S.grid2}><div>{input("visitDate","اليوم والتاريخ")}</div><div>{input("visitTime","الساعة")}</div></div>
 {input("visitPlace","مكان الزيارة")}{input("visitPurpose","هدف الزيارة والملاحظات")}
 {select("visitTarget",["الكل","المعلمين",...db.groups.map(g=>g.name)])}
+{expiryInput("visitExpiresAt")}
 <button style={{...S.gold,width:"100%",padding:12}} onClick={()=>{const target=form.visitTarget||"الكل",g=db.groups.find(x=>x.name===target);
-add("visits",{organizer:organizerOf("visitOrganizer","visitOtherOrganizer"),title:form.visitTitle||"",visitor:form.visitVisitor||"",visitDate:form.visitDate||"",visitTime:form.visitTime||"",place:form.visitPlace||"",purpose:form.visitPurpose||"",target:g?"مجموعة":target,groupId:g?g.id:0});
-setMessage("اتسجل موعد الزيارة ◷");}}>حفظ موعد الزيارة</button></div>}
+saveItem("visits",{organizer:organizerOf("visitOrganizer","visitOtherOrganizer"),title:form.visitTitle||"",visitor:form.visitVisitor||"",visitDate:form.visitDate||"",visitTime:form.visitTime||"",place:form.visitPlace||"",purpose:form.visitPurpose||"",target:g?"مجموعة":target,groupId:g?g.id:0,expiresAt:form.visitExpiresAt||""},"اتسجل موعد الزيارة ◷");}}>{form.editCol==="visits"?"حفظ التعديل":"حفظ موعد الزيارة"}</button></div>}
 {db.visits.slice().reverse().map(v=>(<div key={v.id} style={S.card}>
-<div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}><h3>{v.title}</h3><span style={S.badge}>{v.organizer}</span></div>
+<div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}><h3>{v.title}</h3><span style={S.badge}>{v.organizer}</span>{!stillShown(v)&&<span style={S.badge}>انتهى ظهورها</span>}</div>
 <Row label="الزائر" value={v.visitor}/><Row label="اليوم والتاريخ" value={v.visitDate}/><Row label="الساعة" value={v.visitTime}/>
 <Row label="المكان" value={v.place}/><Row label="الهدف" value={v.purpose}/>
 <Row label="الزيارة لمين" value={v.target==="مجموعة"?groupOf(v.groupId)?.name:v.target}/>
-{isAdmin&&<button style={S.danger} onClick={()=>remove("visits",v.id)}>حذف الزيارة</button>}</div>))}
+<Row label="تظهر لحد" value={v.expiresAt||"على طول"}/>
+{isAdmin&&<><button style={S.gold} onClick={()=>startEdit("visits",v,{visitOrganizer:["مدرسة النور","رعاية الحفظة"].includes(v.organizer)?v.organizer:"جهة أخرى",visitOtherOrganizer:v.organizer,visitTitle:v.title,visitVisitor:v.visitor,visitDate:v.visitDate,visitTime:v.visitTime,visitPlace:v.place,visitPurpose:v.purpose,visitTarget:v.target==="مجموعة"?groupOf(v.groupId)?.name:v.target,visitExpiresAt:v.expiresAt})}>تعديل</button>
+<button style={S.danger} onClick={()=>remove("visits",v.id)}>حذف الزيارة</button></>}</div>))}
 {!db.visits.length&&<div style={S.card}>لسه مفيش مواعيد زيارات</div>}</div>)}
 
 {menu==="events"&&(<div><h2>✦ الرحلات والحفلات</h2>
-<p style={{color:"#5b6b62",fontSize:14}}>قائمة منظمة، كل رحلة وحفلة بميعادها ومكانها والمسجلين فيها</p>
-{isAdmin&&<div style={S.card}><h3>✦ إضافة رحلة أو حفلة</h3>
+<p style={{color:"#5b6b62",fontSize:14}}>المدير، والمعلمين بسماح المدير، يضيفوا ويعدلوا ويحذفوا ويحددوا مدة الظهور</p>
+{canEvents&&<div style={S.card}><h3>✦ {form.editCol==="events"?"تعديل رحلة أو حفلة":"إضافة رحلة أو حفلة"}</h3>
 {select("eventType",["رحلة","حفلة"])}{select("eventOrganizer",["مدرسة النور","رعاية الحفظة","جهة أخرى"])}
 {form.eventOrganizer==="جهة أخرى"&&input("eventOtherOrganizer","اسم الجهة التانية")}
 {input("eventTitle","اسم الرحلة أو الحفلة")}
@@ -374,18 +392,19 @@ setMessage("اتسجل موعد الزيارة ◷");}}>حفظ موعد الزي
 {input("eventPlace","المكان ونقطة التجمع")}
 <div style={S.grid2}><div>{input("eventFee","الاشتراك إن وجد")}</div><div>{input("eventSeats","عدد الأماكن","number")}</div></div>
 {input("eventNotes","ملاحظات: لبس، أكل، مصحف...")}{select("eventTarget",["الكل",...db.groups.map(g=>g.name)])}
+{expiryInput("eventExpiresAt")}
 <button style={{...S.gold,width:"100%",padding:12}} onClick={()=>{const target=form.eventTarget||"الكل",g=db.groups.find(x=>x.name===target);
-add("events",{type:form.eventType||"رحلة",organizer:organizerOf("eventOrganizer","eventOtherOrganizer"),title:form.eventTitle||"",eventDate:form.eventDate||"",eventTime:form.eventTime||"",place:form.eventPlace||"",fee:form.eventFee||"",seats:Number(form.eventSeats||0),notes:form.eventNotes||"",target:g?"مجموعة":target,groupId:g?g.id:0});
-setMessage("اتضافت في قائمة الرحلات والحفلات ✦");}}>حفظ في القائمة</button></div>}
+saveItem("events",{type:form.eventType||"رحلة",organizer:organizerOf("eventOrganizer","eventOtherOrganizer"),title:form.eventTitle||"",eventDate:form.eventDate||"",eventTime:form.eventTime||"",place:form.eventPlace||"",fee:form.eventFee||"",seats:Number(form.eventSeats||0),notes:form.eventNotes||"",target:g?"مجموعة":target,groupId:g?g.id:0,expiresAt:form.eventExpiresAt||""},"اتضافت في قائمة الرحلات والحفلات ✦");}}>{form.editCol==="events"?"حفظ التعديل":"حفظ في القائمة"}</button></div>}
 {db.events.slice().reverse().map(ev=>{const signups=db.eventSignups.filter(x=>x.eventId===ev.id);return(
 <div key={ev.id} style={S.card}><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
-<h3>{ev.type==="رحلة"?"✦":"۩"} {ev.title}</h3><span style={S.badge}>{ev.type}</span><span style={S.badge}>{ev.organizer}</span></div>
+<h3>{ev.type==="رحلة"?"✦":"۩"} {ev.title}</h3><span style={S.badge}>{ev.type}</span><span style={S.badge}>{ev.organizer}</span>{!stillShown(ev)&&<span style={S.badge}>انتهى ظهورها</span>}</div>
 <Row label="اليوم والتاريخ" value={ev.eventDate}/><Row label="الساعة" value={ev.eventTime}/><Row label="المكان" value={ev.place}/>
 <Row label="الاشتراك" value={ev.fee||"بدون اشتراك"}/><Row label="لمين" value={ev.target==="مجموعة"?groupOf(ev.groupId)?.name:"المدرسة كلها"}/>
-<Row label="المسجلين" value={`${signups.length}${ev.seats?` من ${ev.seats}`:""}`}/>{ev.notes&&<p>{ev.notes}</p>}
+<Row label="المسجلين" value={`${signups.length}${ev.seats?` من ${ev.seats}`:""}`}/><Row label="تظهر لحد" value={ev.expiresAt||"على طول"}/>{ev.notes&&<p>{ev.notes}</p>}
 {signups.map(x=>(<p key={x.id} style={{fontSize:14,borderBottom:"1px solid #f0e8d2",padding:"5px 0"}}>۞ {studentOf(x.studentId)?.name||x.name} | {x.date}
-{isAdmin&&<button style={S.danger} onClick={()=>remove("eventSignups",x.id)}>إلغاء</button>}</p>))}
-{isAdmin&&<button style={S.danger} onClick={()=>remove("events",ev.id)}>حذف من القائمة</button>}</div>);})}
+{canEvents&&<button style={S.danger} onClick={()=>remove("eventSignups",x.id)}>إلغاء</button>}</p>))}
+{canEvents&&<><button style={S.gold} onClick={()=>startEdit("events",ev,{eventType:ev.type,eventOrganizer:["مدرسة النور","رعاية الحفظة"].includes(ev.organizer)?ev.organizer:"جهة أخرى",eventOtherOrganizer:ev.organizer,eventTitle:ev.title,eventDate:ev.eventDate,eventTime:ev.eventTime,eventPlace:ev.place,eventFee:ev.fee,eventSeats:ev.seats,eventNotes:ev.notes,eventTarget:ev.target==="مجموعة"?groupOf(ev.groupId)?.name:"الكل",eventExpiresAt:ev.expiresAt})}>تعديل</button>
+<button style={S.danger} onClick={()=>remove("events",ev.id)}>حذف من القائمة</button></>}</div>);})}
 {!db.events.length&&<div style={S.card}>لسه مفيش رحلات ولا حفلات في القائمة</div>}</div>)}
 
 {menu==="session"&&(<div style={S.card}><h3>◉ الحضور والتسميع</h3>
@@ -444,7 +463,7 @@ setMessage(`اتسجل ${s.name} بتاريخ ${sessionDateText} ۞`);}}>حفظ 
 const r=regOf(s,db),g=groupOf(s.groupId);return(
 <div key={s.id} style={{borderBottom:"1px solid #e5d9b8",padding:"10px 0"}}>
 <p><b>{s.name}</b> | {s.age} سنة | {s.phone} | {s.password}</p>
-<p style={{fontSize:14}}>{g?.name||"بدون مجموعة"} | {g?g.days.map(d=>DAY_NAMES[d]).join(" و"):""} | المعلم: {teacherOf(g?.teacherId)?.name||"—"} | {s.juz} جزء | {r.regular?"منتظم":"غير منتظم"}</p>
+<p style={{fontSize:14}}>{g?.name||"بدون مجموعة"} | {g?g.days.map(d=>DAY_NAMES[d]).join(" و"):""} | المعلم: {titleOf(teacherOf(g?.teacherId))||"—"} | {s.juz} جزء | {r.regular?"منتظم":"غير منتظم"}</p>
 {groupSelect(`move_${s.id}`,visibleGroups)}
 <button style={S.button} onClick={()=>update("students",s.id,{groupId:Number(form[`move_${s.id}`]||s.groupId),status:"approved"})}>نقل للمجموعة</button>
 <button style={S.button} onClick={()=>update("students",s.id,{juz:Math.min(30,s.juz+1)})}>جزء حفظ</button>
@@ -453,7 +472,7 @@ const r=regOf(s,db),g=groupOf(s.groupId);return(
 {menu==="certificates"&&(<div style={S.card}><h3>۩ شهادات تكريم</h3>{studentSelect("certStudent")}
 {select("certType",["شهادة تكريم","شهادة تقدير","شهادة تفوق","شهادة إتمام جزء","شهادة ختم القرآن","شهادة حسن سلوك","شهادة انتظام في الحضور"])}
 {input("certReason","سبب التكريم")}
-{certStudent&&<><Certificate student={certStudent} group={certGroup} teacherName={teacherOf(certGroup?.teacherId)?.name||""} type={form.certType||"شهادة تكريم"}
+{certStudent&&<><Certificate student={certStudent} group={certGroup} teacherName={titleOf(teacherOf(certGroup?.teacherId))} type={form.certType||"شهادة تكريم"}
 reason={form.certReason||`لتميزه في حفظ القرآن الكريم، وقد أتم حفظ ${certStudent.juz} جزء، سائلين الله أن يجعله من أهل القرآن وخاصته`}/>
 <button style={{...S.gold,width:"100%",padding:12}} onClick={()=>printCert(certStudent)}>طباعة / حفظ الشهادة PDF</button>
 <a href={wa(certStudent.phone,`السلام عليكم، نبارك للطالب ${certStudent.name} حصوله على ${form.certType||"شهادة تكريم"} من مدرسة النور ۞`)} target="_blank" rel="noreferrer"><button style={S.button}>إخبار ولي الأمر واتساب</button></a></>}</div>)}
@@ -469,12 +488,25 @@ reason={form.certReason||`لتميزه في حفظ القرآن الكريم، �
 <button style={{...S.button,width:"100%",padding:12}} onClick={()=>{const target=form.voiceTarget||"الكل",st=visibleStudents.find(s=>s.name===target),g=visibleGroups.find(x=>x.name===target);
 add("voiceNotes",{title:form.voiceTitle||"",kind:form.voiceKind||"قراءة الجديد",link:form.voiceLink||"",studentId:st?st.id:0,groupId:g?g.id:0});setMessage("اتبعت التسجيل ۞");}}>إرسال التسجيل</button></div>)}
 
-{menu==="quiz"&&(<div style={S.card}><h3>؟ سؤال مسابقة</h3>{input("question","السؤال")}
+{menu==="quiz"&&(<div><div style={S.card}><h3>؟ {form.editCol==="quiz"?"تعديل سؤال مسابقة":"سؤال مسابقة"}</h3>
+<p style={{fontSize:14,color:"#5b6b62"}}>المسابقة العامة للمدير بس، والخاصة بمجموعة لمعلم المجموعة، وكل مسابقة ليها مدة ظهور</p>
+{canQuiz&&<><select style={S.input} value={form.quizScope||(isAdmin?"عام":String(visibleGroups[0]?.id||""))} onChange={e=>set("quizScope",e.target.value)}>
+{isAdmin&&<option value="عام">مسابقة عامة للمدرسة كلها</option>}
+{visibleGroups.map(g=>(<option key={g.id} value={g.id}>خاصة: {g.name}</option>))}</select>
+{input("question","السؤال")}
 <div style={S.grid2}><div>{input("option1","الاختيار الأول")}</div><div>{input("option2","الاختيار التاني")}</div>
 <div>{input("option3","الاختيار التالت")}</div><div>{input("points","النقط","number")}</div></div>
-{input("answer","الإجابة الصح زي الاختيار بالظبط")}{select("quizTarget",["الكل",...visibleGroups.map(g=>g.name)])}
-<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{const g=visibleGroups.find(x=>x.name===form.quizTarget);
-add("quiz",{question:form.question||"",option1:form.option1||"",option2:form.option2||"",option3:form.option3||"",answer:form.answer||"",points:Number(form.points||10),groupId:g?g.id:0});}}>نشر السؤال</button></div>)}
+{input("answer","الإجابة الصح زي الاختيار بالظبط")}
+{expiryInput("quizExpiresAt")}
+<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{const scope=form.quizScope||(isAdmin?"عام":String(visibleGroups[0]?.id||""));
+if(scope==="عام"&&!isAdmin)return setMessage("المسابقة العامة للمدير بس");
+saveItem("quiz",{question:form.question||"",option1:form.option1||"",option2:form.option2||"",option3:form.option3||"",answer:form.answer||"",points:Number(form.points||10),scope,groupId:scope==="عام"?0:Number(scope),expiresAt:form.quizExpiresAt||""},"اتنشر سؤال المسابقة ؟");}}>{form.editCol==="quiz"?"حفظ التعديل":"نشر السؤال"}</button></>}
+{!canQuiz&&<p>المدير قافل المسابقات على المعلمين دلوقتي</p>}</div>
+{db.quiz.slice().reverse().map(q=>(<div key={q.id} style={S.card}>
+<p><b>{q.question}</b> <span style={S.badge}>{!q.scope||q.scope==="عام"?"مسابقة عامة":`خاصة: ${groupOf(Number(q.scope))?.name||""}`}</span>{!stillShown(q)&&<span style={S.badge}>انتهى ظهورها</span>}</p>
+<p style={{fontSize:14}}>{q.option1} | {q.option2} | {q.option3} | الإجابة: {q.answer} | {q.points} نقطة | تظهر لحد: {q.expiresAt||"على طول"}</p>
+{canManageQuiz(q)&&canQuiz&&<><button style={S.gold} onClick={()=>startEdit("quiz",q,{quizScope:q.scope||"عام",question:q.question,option1:q.option1,option2:q.option2,option3:q.option3,points:q.points,answer:q.answer,quizExpiresAt:q.expiresAt})}>تعديل</button>
+<button style={S.danger} onClick={()=>remove("quiz",q.id)}>حذف</button></>}</div>))}</div>)}
 
 {menu==="board"&&(<div style={S.card}><h3>✒ سبورة المعلم</h3>{input("boardTitle","عنوان الدرس")}{input("boardBody","الشرح")}
 {input("boardLink","لينك شرح أو تسجيل")}{select("boardTarget",["الكل",...visibleGroups.map(g=>g.name)])}
@@ -487,52 +519,65 @@ add("board",{title:form.boardTitle||"",body:form.boardBody||"",link:form.boardLi
 <button style={{...S.button,width:"100%",padding:12}} onClick={()=>{const target=form.msgTarget||"الكل",st=visibleStudents.find(s=>s.name===target),g=visibleGroups.find(x=>x.name===target);
 add("messages",{sender:"teacher",studentId:st?st.id:0,groupId:g?g.id:0,body:form.teacherMessage||""});}}>إرسال</button></div>)}
 
-{isAdmin&&menu==="announcements"&&(<div style={S.card}><h3>۩ إعلانات وامتحانات: المدير بس</h3>
-{select("examType",["امتحان نصف العام","امتحان نهاية العام","امتحان دوري أول","امتحان دوري ثاني","اختبار شهري","إعلان عام"])}
+{menu==="announcements"&&(<div><div style={S.card}><h3>۩ {form.editCol==="announcements"?"تعديل إعلان أو امتحان":"إعلانات وامتحانات"}</h3>
+<p style={{fontSize:14,color:"#5b6b62"}}>المدير، والمعلمين بسماح المدير، وكل إعلان ليه مدة ظهور يحددها اللي نشره</p>
+{canAnn&&<>{select("examType",["امتحان نصف العام","امتحان نهاية العام","امتحان دوري أول","امتحان دوري ثاني","اختبار شهري","إعلان عام"])}
 {input("annTitle","عنوان الإعلان")}{input("annBody","التفاصيل")}{input("annDate","اليوم والميعاد")}
-{select("annTarget",["الكل","المعلمين",...db.groups.map(g=>g.name)])}
+{select("annTarget",["الكل","المعلمين",...(isAdmin?db.groups:visibleGroups).map(g=>g.name)])}
+{expiryInput("annExpiresAt")}
 <button style={{...S.gold,width:"100%",padding:12}} onClick={()=>{const target=form.annTarget||"الكل",g=db.groups.find(x=>x.name===target);
-add("announcements",{examType:form.examType||"امتحان نصف العام",title:form.annTitle||"",body:form.annBody||"",examDate:form.annDate||"",target:g?"مجموعة":target,groupId:g?g.id:0});setMessage("اتنشر الإعلان ۩");}}>نشر الإعلان</button><hr/>
-{db.announcements.slice().reverse().map(a=>(<p key={a.id}><b>{a.examType}: {a.title}</b> | {a.examDate} | {a.target==="مجموعة"?groupOf(a.groupId)?.name:a.target}
-<button style={S.danger} onClick={()=>remove("announcements",a.id)}>حذف</button></p>))}</div>)}
+saveItem("announcements",{examType:form.examType||"امتحان نصف العام",title:form.annTitle||"",body:form.annBody||"",examDate:form.annDate||"",target:g?"مجموعة":target,groupId:g?g.id:0,expiresAt:form.annExpiresAt||""},"اتنشر الإعلان ۩");}}>{form.editCol==="announcements"?"حفظ التعديل":"نشر الإعلان"}</button></>}
+{!canAnn&&<p>المدير قافل الإعلانات والامتحانات على المعلمين دلوقتي</p>}</div>
+{db.announcements.slice().reverse().map(a=>(<div key={a.id} style={S.card}>
+<p><b>{a.examType}: {a.title}</b> {!stillShown(a)&&<span style={S.badge}>انتهى ظهوره</span>}</p>
+<p>{a.body}</p><p style={{fontSize:14}}>{a.examDate} | {a.target==="مجموعة"?groupOf(a.groupId)?.name:a.target} | يظهر لحد: {a.expiresAt||"على طول"}</p>
+{canAnn&&<><button style={S.gold} onClick={()=>startEdit("announcements",a,{examType:a.examType,annTitle:a.title,annBody:a.body,annDate:a.examDate,annTarget:a.target==="مجموعة"?groupOf(a.groupId)?.name:a.target,annExpiresAt:a.expiresAt})}>تعديل</button>
+<button style={S.danger} onClick={()=>remove("announcements",a.id)}>حذف</button></>}</div>))}</div>)}
 
 {isAdmin&&menu==="documents"&&(<div style={S.card}><h3>▣ رفع مستندات: المدير بس</h3>
 {select("docKind",["أحكام","تربوي"])}{input("docTitle","عنوان المستند")}
 <input style={S.input} type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,image/*" onChange={uploadDoc}/>
 <p style={{fontSize:14}}>PDF أو مستند أصغر من 3 ميجا</p>{docsCard(null)}</div>)}
 
-{isAdmin&&menu==="manage"&&(<div style={S.card}><h3>⚙ المعلمين والمجموعات</h3>
+{isAdmin&&menu==="manage"&&(<div>
+<div style={S.card}><h3>⚙ سماح المعلمين</h3>
+<p style={{fontSize:14,color:"#5b6b62"}}>انت اللي تفتح وتقفل للمعلمين الإضافة والتعديل والحذف</p>
+{[["events","الرحلات والحفلات"],["announcements","الإعلانات والامتحانات"],["quiz","المسابقات الخاصة بمجموعاتهم"]].map(([k,label])=>(
+<label key={k} style={{display:"block",padding:"8px 4px",fontWeight:"bold"}}>
+<input type="checkbox" checked={db.permissions?.[k]!==false}
+onChange={e=>setDb(d=>({...d,permissions:{...d.permissions,[k]:e.target.checked}}))}/> {label}</label>))}</div>
+<div style={S.card}><h3>⚙ المعلمين والمجموعات</h3>
 <h4>✦ إضافة معلم وبياناته الشخصية</h4>{input("teacherName","اسم المعلم")}{input("teacherPhone","رقم التليفون","tel")}
 {passInput("teacherPassword","كلمة مرور المعلم")}{teacherFields("newTeacher_",null)}
 <button style={{...S.button,width:"100%",padding:12}} onClick={()=>{if(form.teacherName&&form.teacherPhone&&form.teacherPassword)
 add("teachers",{name:norm(form.teacherName),phone:form.teacherPhone.trim(),password:form.teacherPassword,...teacherData("newTeacher_",null)});}}>إضافة المعلم</button>
-{db.teachers.map(t=>(<p key={t.id}>۞ <b>{t.name}</b> | {t.phone} | {t.certified||"غير مجاز"}<br/>
+{db.teachers.map(t=>(<p key={t.id}>۞ <b>{titleOf(t)}</b> | {t.phone} | {t.certified||"غير مجاز"}<br/>
 <span style={{fontSize:14}}>{db.groups.filter(g=>g.teacherId===t.id).map(g=>g.name).join("، ")||"لسه مفيش مجموعات"}</span>
-<button style={S.danger} onClick={()=>{if(confirm(`حذف المعلم ${t.name}؟`))remove("teachers",t.id);}}>حذف</button></p>))}
+<button style={S.danger} onClick={()=>{if(confirm(`حذف ${titleOf(t)}؟`))remove("teachers",t.id);}}>حذف</button></p>))}
 <hr/><h4>✦ إضافة مجموعة</h4>
 <div style={S.grid2}><div>{input("groupName","اسم المجموعة")}</div><div>{input("groupTime","ميعاد الحلقة")}</div></div>
 <select style={S.input} value={form.groupTeacher||db.teachers[0]?.id||""} onChange={e=>set("groupTeacher",Number(e.target.value))}>
-{db.teachers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
+{db.teachers.map(t=><option key={t.id} value={t.id}>{titleOf(t)}</option>)}</select>
 <div>{DAY_NAMES.map((day,i)=>(<label key={day} style={{margin:5,display:"inline-block"}}>
 <input type="checkbox" checked={(form.groupDays||[]).includes(i)} onChange={e=>{const days=form.groupDays||[];set("groupDays",e.target.checked?[...days,i]:days.filter(d=>d!==i));}}/> {day}</label>))}</div>
 <label style={{margin:6}}><input type="checkbox" checked={form.groupAhkam!==false} onChange={e=>set("groupAhkam",e.target.checked)}/> عليها أحكام</label>
-<label style={{margin:6}}><input type="checkbox" checked={form.groupTarbawi!==false} onChange={e=>set("groupTarbawi",e.target.checked)}/> عليها تربوي</label><br/>
-<button style={{...S.gold,width:"100%",padding:12}} onClick={()=>{if(form.groupName)add("groups",{name:form.groupName,time:form.groupTime||"",teacherId:Number(form.groupTeacher||db.teachers[0]?.id||0),days:form.groupDays||[],hasAhkam:form.groupAhkam!==false,hasTarbawi:form.groupTarbawi!==false});}}>إضافة المجموعة وربطها</button>
-{db.groups.map(g=>(<div key={g.id} style={{borderBottom:"1px solid #eee5cf",padding:"9px 0"}}>
-<p>۞ <b>{g.name}</b> | {g.days.map(d=>DAY_NAMES[d]).join(" و")} {g.time||""} | {teacherOf(g.teacherId)?.name||"لسه"}</p>
-<label style={{margin:6}}><input type="checkbox" checked={g.hasAhkam!==false} onChange={e=>update("groups",g.id,{hasAhkam:e.target.checked})}/> أحكام</label>
-<label style={{margin:6}}><input type="checkbox" checked={g.hasTarbawi!==false} onChange={e=>update("groups",g.id,{hasTarbawi:e.target.checked})}/> تربوي</label>
-<button style={S.danger} onClick={()=>{if(confirm(`حذف مجموعة ${g.name}؟`))remove("groups",g.id);}}>حذف</button></div>))}</div>)}
+<label style={{margin:6}}><input type="checkbox" checked={form.groupTarbawi!==false} onChange={e=>set("groupTarbawi",e.target.checked)}/> عليها تربوي</label>
+<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{if(form.groupName)add("groups",{name:form.groupName,time:form.groupTime||"",teacherId:Number(form.groupTeacher||db.teachers[0]?.id||0),days:form.groupDays||[],hasAhkam:form.groupAhkam!==false,hasTarbawi:form.groupTarbawi!==false});}}>إضافة المجموعة</button>
+{db.groups.map(g=>(<p key={g.id}>۞ <b>{g.name}</b> | {g.days.map(d=>DAY_NAMES[d]).join(" و")} {g.time||""} | {titleOf(teacherOf(g.teacherId))}
+<button style={S.danger} onClick={()=>{if(confirm(`حذف مجموعة ${g.name}؟`))remove("groups",g.id);}}>حذف</button></p>))}</div></div>)}
 
-{isAdmin&&menu==="meet"&&(<div style={S.card}><h3>▣ الحلقة الأونلاين</h3>{input("meetLink","لينك Google Meet")}
-<button style={{...S.button,width:"100%",padding:12}} onClick={()=>setDb(d=>({...d,meetLink:form.meetLink||""}))}>حفظ ونشر للطلاب</button>
-{db.meetLink&&<p style={{fontSize:14}}>اللينك الحالي: {db.meetLink}</p>}</div>)}
+{isAdmin&&menu==="meet"&&(<div>
+<div style={S.card}><h3>▣ الحلقة الأونلاين</h3>{input("meetLinkInput","لينك Google Meet")}
+<button style={{...S.button,width:"100%",padding:12}} onClick={()=>{setDb(d=>({...d,meetLink:form.meetLinkInput||""}));setMessage("اتحفظ لينك الحلقة ۞");}}>حفظ اللينك</button>
+{db.meetLink&&<p>اللينك الحالي: {db.meetLink}</p>}</div>
+<div style={S.card}><h3>⚙ تغيير كلمة سر المدير</h3>{passInput("newAdminPassword","كلمة السر الجديدة")}
+<button style={{...S.gold,width:"100%",padding:12}} onClick={()=>{
+if(!form.newAdminPassword||form.newAdminPassword.length<4)return setMessage("اكتب كلمة سر 4 حروف على الأقل");
+setDb(d=>({...d,adminPassword:form.newAdminPassword}));setMessage("اتغيرت كلمة سر المدير ۞");}}>حفظ كلمة السر الجديدة</button></div></div>)}
 </>}
 {tab==="messages"&&(<div style={S.card}><h2>✉ الرسائل</h2>
-{isAdmin&&pending.length>0&&<p>عندك {pending.length} طلب انضمام</p>}
 {db.messages.slice().reverse().map(m=>(<p key={m.id}>{m.date} | {m.sender==="student"?studentOf(m.studentId)?.name:"المعلم"}: {m.body}</p>))}</div>)}
 {tab==="mushaf"&&mushafTab}{tab==="adhkar"&&adhkarTab}
 {tab==="more"&&(<div style={S.card}><h2>❖ المزيد</h2>
-<p>مدرسة النور لتحفيظ القرآن الكريم بالجارحي، بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p>
 {MOTIVATION.map(t=><p key={t}>{t}</p>)}<button style={S.danger} onClick={()=>setSession(null)}>تسجيل الخروج</button></div>)}
 {bottomNav}</main>);}
