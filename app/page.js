@@ -197,7 +197,7 @@ return(<div><h2>{head}</h2>{pdfBtn(head,fields.map(f=>f[1]).concat("تظهر ل�
 <button className="g" style={{width:"100%",padding:12}} onClick={()=>{const row={expiresAt:form[col+"_exp"]||""};
 fields.forEach(([k,l,type])=>row[k]=type==="number"?+form[col+"_"+k]||0:form[col+"_"+k]||"");
 if(extra)Object.assign(row,extra(row));save(col,row,"اتحفظ ۞")}}>حفظ</button></div>}
-{list.map(x=>(<div key={x.id} className="c">{fields.map(([k,l])=>x[k]?<Row key={k} l={l} v={String(x[k])}/>:null)}
+{list.map(x=>(<div key={x.id} className="c">{fields.map(([k,l])=>x[k]?(String(x[k]).startsWith("data:audio")?<audio key={k} controls src={x[k]} style={{width:"100%"}}/>:<Row key={k} l={l} v={String(x[k])}/>):null)}
 <Row l="تظهر لحد" v={x.expiresAt||"على طول"}/>{!shown(x)&&<span className="badge">انتهى ظهورها</span>}
 {can&&<><button className="g" onClick={()=>{const f={};fields.forEach(([k])=>f[col+"_"+k]=x[k]??"");f[col+"_exp"]=x.expiresAt||"";edit(col,x,f)}}>تعديل</button>
 <button className="d" onClick={()=>del(col,x.id)}>حذف</button></>}</div>))}
