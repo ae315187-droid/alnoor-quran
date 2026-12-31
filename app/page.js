@@ -222,14 +222,13 @@ onError={e=>e.currentTarget.style.display="none"}/><p style={{fontSize:10,margin
 <p style={{color:"#e8c25e",letterSpacing:4}}>۞ ❖ ۞</p><h1 style={{color:"#f6e7bd",fontSize:22}}>مدرسة النور لتحفيظ القرآن الكريم بالجارحي</h1>
 <p style={{fontSize:14}}>بالتعاون مع جمعية تنمية المجتمع ورعاية حفظة القرآن الكريم</p>
 <p>﴿خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ﴾</p><p style={{fontWeight:"bold"}}>◷ {todayText}</p></div>
-{prayer&&<div className="c" style={{textAlign:"center",padding:12}}><h3>۞ مواقيت الصلاة | محافظة المنيا</h3>
-{[["الفجر","Fajr"],["الشروق","Sunrise"],["الظهر","Dhuhr"],["العصر","Asr"],["المغرب","Maghrib"],["العشاء","Isha"]].map(([ar,en])=>(
-<span key={en} className="badge">{ar} {prayer[en]}</span>))}</div>}
-{anns.slice(0,3).map(a=>(<div key={a.id} className="c" style={{background:"linear-gradient(135deg,#fdf6e9,#f6e7bd)",border:"2px solid #b8860b",textAlign:"center"}}>
-<h3>۩ {a.kind?a.kind+": ":"إعلان: "}{a.title}</h3><p>{a.body}</p>{a.examDate&&<p style={{fontWeight:"bold"}}>◷ الموعد: {a.examDate}</p>}
-<p style={{fontSize:13}}>{a.target==="الكل"?"للمدرسة كلها":a.target==="المعلمين"?"للمعلمين":gOf(a.groupId)?.name||""} | {a.date}</p></div>))}
-<div className="c" style={{textAlign:"center",background:"#fdf6e9",padding:12}}>۞ {QUOTES[today.getDate()%QUOTES.length]}</div>
-{session&&<div className="c" style={{textAlign:"center",padding:12}}>
+{prayer&&<div className="c" style={{textAlign:"center",padding:16}}>
+<h3 style={{color:"#0b3d2e"}}>۞ مواقيت الصلاة | محافظة المنيا ۞</h3>
+<div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
+{[["الفجر","Fajr","☾"],["الشروق","Sunrise","☀"],["الظهر","Dhuhr","☀"],["العصر","Asr","◐"],["المغرب","Maghrib","☾"],["العشاء","Isha","✦"]].map(([ar,en,ic])=>(
+<div key={en} style={{background:"linear-gradient(180deg,#0b3d2e,#14532d)",border:"1.5px solid #b8860b",borderRadius:18,padding:"10px 4px",color:"#fdf6e9"}}>
+<div style={{color:"#e8c25e",fontSize:19}}>{ic}</div><b>{ar}</b>
+<div style={{color:"#f6e7bd",fontWeight:"bold"}}>{prayer[en]}</div></div>))}</div></div>}
 <p style={{fontWeight:"bold"}}>{db.groups.filter(g=>g.days.includes(today.getDay())).length?`حلقات النهارده: ${db.groups.filter(g=>g.days.includes(today.getDay())).map(g=>`${g.name} ${g.time||""}`).join("، ")}`:"مفيش حلقات النهارده"}</p>
 {db.groups.map(g=><span key={g.id} className="badge">{g.name}: {g.days.map(d=>DAYS[d]).join(" و")} {g.time||""}</span>)}</div>}
 {msg&&<div className="c" style={{textAlign:"center",padding:12,fontWeight:"bold"}}>{msg}</div>}</>),
