@@ -224,6 +224,7 @@ onError={e=>e.currentTarget.style.display="none"}/><p style={{fontSize:10,margin
 <p>﴿خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ﴾</p><p style={{fontWeight:"bold"}}>◷ {todayText}</p></div>
 {prayer&&<div className="c" style={{textAlign:"center",padding:16}}>
 <h3 style={{color:"#0b3d2e"}}>۞ مواقيت الصلاة | محافظة المنيا ۞</h3>
+if(!session)return(<main className="pg">{header}
 <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
 {[["الفجر","Fajr","☾"],["الشروق","Sunrise","☀"],["الظهر","Dhuhr","☀"],["العصر","Asr","◐"],["المغرب","Maghrib","☾"],["العشاء","Isha","✦"]].map(([ar,en,ic])=>(
 <div key={en} style={{background:"linear-gradient(180deg,#0b3d2e,#14532d)",border:"1.5px solid #b8860b",borderRadius:18,padding:"10px 4px",color:"#fdf6e9"}}>
@@ -259,6 +260,7 @@ return(<div key={ev.id} style={{border:"1px solid #e3ddcf",borderRadius:16,paddi
 onClick={()=>setMsg("سجل دخولك الأول عشان تفتح "+t)}>
 <div style={{width:56,height:56,margin:"0 auto 8px",borderRadius:"50%",background:"linear-gradient(180deg,#1b6b4a,#0b3d2e)",border:"2px solid #b8860b",color:"#e8c25e",display:"flex",alignItems:"center",justifyContent:"center",fontSize:27}}>{ic}</div>
 <b style={{fontSize:19,color:"#0b3d2e"}}>{t}</b><div style={{fontSize:14,color:"#6b5a2a"}}>{d}</div></button>))}</div>
+<div className="c"><h2>۩ تسجيل الدخول</h2>
 <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9,marginBottom:10}}>
 {[["طالب","۞"],["معلم","✒"],["مدير","❖"]].map(([t,ic])=>(
 <button key={t} type="button" className={(form.loginType||"طالب")===t?"g":"b"} style={{margin:0,padding:"14px 4px",fontSize:17}} onClick={()=>set("loginType",t)}>
